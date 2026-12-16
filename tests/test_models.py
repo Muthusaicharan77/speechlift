@@ -479,27 +479,39 @@ class ExportTest(unittest.TestCase):
         committed = json.loads((FIXTURES / "causal12-fp32.json").read_text())
         self.assertEqual(ha, committed["sha256"], "committed fixture differs from make_fixture output")
 
-    def _fake_run(self, root, name, stamp, seed=0):
+    def _fake_run(self, root, name, stamp, seed=0, best_step=1000, latest_step=None, mode="train"):
+        """A run folder with best.pt at best_step and, if latest_step is given, latest.pt there."""
         torch.manual_seed(seed)
         sep = models.build(name)
         run_id = f"{name}-s362-{stamp}"
         run = root / run_id
         run.mkdir(parents=True)
-        train.save_checkpoint(run / "best.pt", {"format": train.FORMAT, "mode": "train", "model_name": name,
-                                                 "run_id": run_id, "next_step": 1000, "model": sep.state_dict()})
+
+        def ck(step):
+            return {"format": train.FORMAT, "mode": mode, "model_name": name, "run_id": run_id,
+                    "next_step": step, "model": sep.state_dict()}
+        train.save_checkpoint(run / "best.pt", ck(best_step))
+        if latest_step is not None:
+            train.save_checkpoint(run / "latest.pt", ck(latest_step))
         return sep.net
+
+    def _export(self, ck, *extra):
+        out = self.tmp / "export"
+        with contextlib.redirect_stdout(io.StringIO()) as log, contextlib.redirect_stderr(io.StringIO()):
+            code = export.main(["--checkpoints", str(ck), "--out", str(out), *extra])
+        self.assertEqual(code, 0)
+        return json.loads((out / "models.json").read_text()), out, log.getvalue()
 
     def test_export_cli(self):
         ck = self.tmp / "train"
         self._fake_run(ck, "causal12", "20261216T100000Z", seed=1)
-        newest = self._fake_run(ck, "causal12", "20261216T120000Z", seed=2)
+        newest = self._fake_run(ck, "causal12", "20261216T120000Z", seed=2, best_step=4000, latest_step=6000)
         self._fake_run(ck, "offline24", "20261216T120000Z", seed=3)
         self._fake_run(ck, "causal24", "20261216T120000Z", seed=4)
-        out = self.tmp / "export"
-        self.assertEqual(export.main(["--checkpoints", str(ck), "--out", str(out)]), 0)
-        manifest = json.loads((out / "models.json").read_text())
+        self._fake_run(ck, "causal36", "20261216T130000Z", seed=5, mode="qat")  # not a train checkpoint
+        manifest, out, log = self._export(ck)
         self.assertEqual(manifest["version"], 1)
-        self.assertEqual(manifest["missing"], ["causal36"])
+        self.assertEqual(manifest["missing"], [{"id": "causal36", "run_steps": None}])
         by_id = {m["id"]: m for m in manifest["models"]}
         self.assertEqual(set(by_id), {"causal12", "causal24", "fixture-causal12"})
         self.assertTrue(by_id["fixture-causal12"]["fixture"])
@@ -508,16 +520,38 @@ class ExportTest(unittest.TestCase):
             self.assertEqual(tuple(m["nodes"]), ROLES)
         self.assertEqual(by_id["causal12"]["file"], "causal12-fp32.onnx")
         self.assertEqual(by_id["causal24"]["width"], 24)
+        self.assertEqual((by_id["causal12"]["best_step"], by_id["causal12"]["run_steps"]), (4000, 6000))
+        self.assertEqual((by_id["causal24"]["best_step"], by_id["causal24"]["run_steps"]), (1000, 1000))
+        self.assertIn("causal12: run causal12-s362-20261216T120000Z reached step 6000, best at step 4000", log)
         frames = seeded_frames(20)
         ref, _ = export.torch_trace(newest.eval(), frames)  # newest causal12 run was exported
         got, _ = ort_trace(out / "causal12-fp32.onnx", frames, 12)
         self.assertLessEqual(np.abs(got - ref).max(), 1e-5)
 
+    def test_export_cli_min_step(self):
+        ck = self.tmp / "train"
+        self._fake_run(ck, "causal12", "20261216T100000Z", best_step=6000, latest_step=6000)
+        self._fake_run(ck, "causal24", "20261216T100000Z", best_step=2000, latest_step=3000)
+        manifest, _, _ = self._export(ck, "--min-step", "6000")
+        self.assertEqual([m["id"] for m in manifest["models"]], ["causal12", "fixture-causal12"])
+        self.assertEqual(manifest["missing"], [{"id": "causal24", "run_steps": 3000},
+                                               {"id": "causal36", "run_steps": None}])
+
+    def test_export_cli_qat_mode(self):
+        ck = self.tmp / "qat"
+        self._fake_run(ck, "causal24", "20261216T100000Z", mode="train")
+        self._fake_run(ck, "causal24", "20261216T090000Z", seed=6, mode="qat")
+        manifest, _, log = self._export(ck, "--mode", "qat")
+        self.assertEqual([m["id"] for m in manifest["models"]], ["causal24", "fixture-causal12"])
+        self.assertIn("causal24-s362-20261216T090000Z", log)
+
     def test_export_cli_fails_on_divergence(self):
         ck = self.tmp / "train"
         self._fake_run(ck, "causal12", "20261216T100000Z")
         with mock.patch.object(export, "TOLERANCE", -1.0):
-            self.assertNotEqual(export.main(["--checkpoints", str(ck), "--out", str(self.tmp / "x")]), 0)
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                code = export.main(["--checkpoints", str(ck), "--out", str(self.tmp / "x")])
+            self.assertNotEqual(code, 0)
 
 
 @unittest.skipUnless(HAVE_ORT, "onnx/onnxruntime not installed")

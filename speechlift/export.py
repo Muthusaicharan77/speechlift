@@ -9,9 +9,12 @@ Exports the best checkpoint of the newest run of each causal width (12/24/36) fo
     {"version": 1,
      "models": [{"id", "file", "width", "sha256",
                  "nodes": {"stem": [..], "block1": [..], .., "block4": [..], "head": [..]}}, ..],
-     "missing": ["causal36", ..]}
+     "missing": [{"id": "causal36", "run_steps": null | N}, ..]}
 
-The fixture entry also carries "fixture": true. Every graph has inputs z [1,1,161,1] and
+Trained entries also carry "best_step" (step of the exported best.pt) and "run_steps" (latest
+next_step of that run); the fixture entry carries "fixture": true. A width is missing when no run
+was found (run_steps null) or its newest run reached fewer than --min-step steps. Only checkpoints
+whose recorded mode equals --mode (train by default, qat for the QAT export) count. Every graph has inputs z [1,1,161,1] and
 c0..c3 [1,C,161,2d] (d = 1,2,4,8), outputs mask [1,1,161,1] and n0..n3 (the new caches), opset 17,
 static shapes, legacy (TorchScript) exporter. "nodes" names the six Conv nodes by role for PTQ.
 Each graph passes onnx.checker and an ORT-vs-Torch trace of 100 hops within 1e-5, or the command
@@ -161,13 +164,28 @@ def _stamp(state: dict, path: Path) -> tuple:
     return (m.group(1) if m else "", path.stat().st_mtime)
 
 
-def find_best(root: Path) -> dict[int, dict]:
-    """Width -> best.pt state of the newest run per causal width under root."""
+def run_steps(run_dir: Path, best: dict) -> int:
+    """Latest next_step the run reached: latest.pt, else the highest step-N.pt, else best.pt's own."""
+    latest = train._load(run_dir / "latest.pt") if (run_dir / "latest.pt").exists() else None
+    if latest is not None:
+        return int(latest["next_step"])
+    steps = [int(m.group(1)) for q in run_dir.glob("step-*.pt") if (m := train.STEP_RE.fullmatch(q.name))]
+    return max([int(best["next_step"]), *steps])
+
+
+def find_best(root: Path, mode: str = "train") -> dict[int, dict]:
+    """Width -> best.pt state of the newest run per causal width under root.
+
+    Only checkpoints written by `mode` count (train for FP32, qat for the QAT export); a checkpoint
+    that records no mode is accepted. Each state gets "_run_steps" (see run_steps).
+    """
     found = {}
     for p in sorted(Path(root).rglob("best.pt")):
         state = train._load(p)
         if state is None:
             print(f"warning: skipping unreadable checkpoint {p}", file=sys.stderr)
+            continue
+        if state.get("mode", mode) != mode:
             continue
         m = re.fullmatch(r"causal(\d+)", state.get("model_name", ""))
         if not m or int(m.group(1)) not in WIDTHS:
@@ -176,6 +194,8 @@ def find_best(root: Path) -> dict[int, dict]:
         key = _stamp(state, p)
         if width not in found or key > found[width][0]:
             found[width] = (key, state)
+    for _, state in found.values():
+        state["_run_steps"] = run_steps(Path(state["_path"]).parent, state)
     return {w: s for w, (_, s) in sorted(found.items())}
 
 
@@ -189,31 +209,46 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--checkpoints", required=True, type=Path, help="training output (run folders with best.pt)")
     ap.add_argument("--out", required=True, type=Path, help="export folder")
+    ap.add_argument("--min-step", type=int, default=0,
+                    help="a width whose newest run reached fewer steps is listed as missing (default 0)")
+    ap.add_argument("--mode", choices=("train", "qat"), default="train",
+                    help="which checkpoints to export: FP32 training (default) or QAT runs")
     args = ap.parse_args(argv)
     if not args.checkpoints.is_dir():
         print(f"error: {args.checkpoints} is not a folder", file=sys.stderr)
         return 2
     args.out.mkdir(parents=True, exist_ok=True)
-    best = find_best(args.checkpoints)
+    found = find_best(args.checkpoints, args.mode)
+    best, short = {}, {}
+    for w, s in found.items():
+        print(f"causal{w}: run {s.get('run_id')} reached step {s['_run_steps']}, best at step {s['next_step']} "
+              f"({s['_path']})", flush=True)
+        if s["_run_steps"] < args.min_step:
+            print(f"warning: causal{w} reached {s['_run_steps']} < --min-step {args.min_step}; listed as missing",
+                  file=sys.stderr)
+            short[w] = s["_run_steps"]
+        else:
+            best[w] = s
 
-    jobs = [(f"causal{w}", args.out / f"causal{w}-fp32.onnx", _net_from(s), s["_path"]) for w, s in best.items()]
-    jobs.append((FIXTURE_ID, args.out / f"{FIXTURE_ID}-fp32.onnx", fixture_net(), "untrained, seed 362"))
+    jobs = [(f"causal{w}", args.out / f"causal{w}-fp32.onnx", _net_from(s), s["_path"],
+             {"best_step": int(s["next_step"]), "run_steps": int(s["_run_steps"])}) for w, s in best.items()]
+    jobs.append((FIXTURE_ID, args.out / f"{FIXTURE_ID}-fp32.onnx", fixture_net(), "untrained, seed 362",
+                 {"fixture": True}))
     entries, failed = [], False
-    for model_id, path, net, source in jobs:
+    for model_id, path, net, source, extra in jobs:
         export_step(net, path)
         diff = validate(net, path)
         ok = diff <= TOLERANCE
         failed |= not ok
-        entry = _entry(model_id, path, net.width)
-        if model_id == FIXTURE_ID:
-            entry["fixture"] = True
+        entry = {**_entry(model_id, path, net.width), **extra}
         entries.append(entry)
         print(f"{'ok' if ok else 'DIVERGED'} {path} from {source}: max |ORT - Torch| {diff:.3g} "
               f"over {TRACE_HOPS} hops, sha256 {entry['sha256']}", flush=True)
-    missing = [f"causal{w}" for w in WIDTHS if w not in best]
+    missing = [{"id": f"causal{w}", "run_steps": short.get(w)} for w in WIDTHS if w not in best]
     manifest = {"version": 1, "models": entries, "missing": missing}
     (args.out / "models.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    print(f"models.json {args.out / 'models.json'}; missing: {', '.join(missing) or 'none'}")
+    print(f"models.json {args.out / 'models.json'}; missing: "
+          f"{', '.join(m['id'] for m in missing) or 'none'}")
     if failed:
         print(f"error: a graph diverged from Torch by more than {TOLERANCE}", file=sys.stderr)
         return 1
