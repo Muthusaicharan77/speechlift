@@ -6,5 +6,25 @@
     "ort_sdk": "1.26.0",
     "ort_sdk_sha256": "34ff1c2d0f12e2cf3d33a0c5f82e39792e1d581fbd6968fd7c30d173654be01a",
     "soundfile_wheel_libsndfile": "1.2.2"
+  },
+  "kaggle": {
+    "recorded": "2026-12-16",
+    "notebook": "https://www.kaggle.com/code/arrydauror/speechlift-run",
+    "visibility": "private",
+    "python": "Python 3.13.18 (main, Oct 26 2026, 15:28:15) [GCC 13.3.0]",
+    "machine": "x86_64",
+    "os": "Ubuntu 24.04.5 LTS",
+    "image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+    "environment": "pinned to original",
+    "cpus": 4,
+    "ram_gb": 31,
+    "working_disk_gb": 20,
+    "accelerators_offered": [
+      "None",
+      "GPU T4 x2",
+      "TPU v5e-8"
+    ],
+    "gpu_use": "one T4 via CUDA_VISIBLE_DEVICES=0",
+    "gpu_quota_at_start": "00:58 of 30 h used (weekly)"
   }
 }
