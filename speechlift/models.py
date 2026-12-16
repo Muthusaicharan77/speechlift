@@ -53,19 +53,36 @@ def istft(X: torch.Tensor, length: int) -> torch.Tensor:
 
 
 class _Block(nn.Module):
-    """x + ReLU(conv3x3(x)), frequency padding 1, time dilation d; causal pads 2d on the left only."""
+    """x + ReLU(conv3x3(x)), frequency padding 1, time dilation d; causal pads 2d on the left only.
+
+    The frequency padding lives in the Conv itself (padding=(1, 0)) so the cached step graph is
+    Concat -> Conv with no Pad node; the state-dict keys are unchanged.
+    """
 
     def __init__(self, width: int, dilation: int, causal: bool):
         super().__init__()
+        self.dilation = dilation
         self.pad = (2 * dilation, 0) if causal else (dilation, dilation)
-        self.conv = nn.Conv2d(width, width, 3, dilation=(1, dilation))
+        self.conv = nn.Conv2d(width, width, 3, dilation=(1, dilation), padding=(1, 0))
 
-    def forward(self, x):
-        return x + torch.relu(self.conv(F.pad(x, (*self.pad, 1, 1))))
+    def forward(self, x, cache=None):
+        """Whole sequence, or with `cache` one cached step (see step); called as a module either way so
+        the exported Conv keeps its scope name /blocks.k/conv/Conv."""
+        if cache is None:
+            return x + torch.relu(self.conv(F.pad(x, self.pad)))
+        window = torch.cat([cache, x], dim=-1)  # [1,C,161,2d+1]: valid dilated conv gives one frame
+        return x + torch.relu(self.conv(window)), window[..., 1:]
+
+    def step(self, x, cache):
+        """x [1,C,161,1], cache [1,C,161,2d] (the previous 2d inputs) -> (out [1,C,161,1], new cache)."""
+        return self(x, cache)
 
 
 class MaskNet(nn.Module):
-    """Log-magnitude [B,1,161,T] -> sigmoid mask [B,1,161,T]."""
+    """Log-magnitude [B,1,161,T] -> sigmoid mask [B,1,161,T].
+
+    Submodules inp (stem, 1x1), blocks.0..3 (3x3) and out (head, 1x1) name the exported Conv nodes.
+    """
 
     def __init__(self, width: int, causal: bool):
         super().__init__()
@@ -79,6 +96,27 @@ class MaskNet(nn.Module):
         for block in self.blocks:
             h = block(h)
         return torch.sigmoid(self.out(h))
+
+    def initial_caches(self) -> list[torch.Tensor]:
+        """Zero history c0..c3 [1,C,161,2d], d = 1,2,4,8 (causal only)."""
+        if not self.causal:
+            raise ValueError("only a causal MaskNet has a cached step")
+        p = self.inp.weight
+        return [torch.zeros(1, self.width, N_BINS, 2 * d, dtype=p.dtype, device=p.device) for d in DILATIONS]
+
+    def step(self, z, caches):
+        """One hop: z [1,1,161,1], caches c0..c3 -> (mask [1,1,161,1], new caches n0..n3).
+
+        Equal to the matching frame of forward() on the whole sequence, startup included.
+        """
+        if not self.causal:
+            raise ValueError("only a causal MaskNet has a cached step")
+        h = self.inp(z)
+        new = []
+        for block, cache in zip(self.blocks, caches):
+            h, n = block(h, cache)
+            new.append(n)
+        return torch.sigmoid(self.out(h)), new
 
 
 class TasNet(nn.Module):

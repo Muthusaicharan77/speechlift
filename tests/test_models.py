@@ -25,8 +25,17 @@ try:
 except ImportError:
     HAVE_TORCH = False
 
+try:
+    import onnx
+    import onnxruntime as ort
+    HAVE_ORT = True
+except ImportError:
+    HAVE_ORT = False
+
 if HAVE_TORCH:
     from speechlift import models, train
+if HAVE_TORCH and HAVE_ORT:
+    from speechlift import export
 
 REPO = Path(__file__).resolve().parents[1]
 CLIP = data.CLIP
@@ -362,6 +371,186 @@ class CheckpointTest(unittest.TestCase):
             self.assertGreaterEqual(float(r["p95_s"]), float(r["median_s"]))
             self.assertGreater(float(r["val_s"]), 0)
             self.assertEqual(int(r["microbatch"]) * int(r["accumulation"]), 2)
+
+
+# ---------------------------------------------------------------- T6: cached step and ONNX export
+
+FIXTURES = REPO / "tests" / "fixtures"
+ROLES = ("stem", "block1", "block2", "block3", "block4", "head")
+
+
+def seeded_frames(n=100, seed=362) -> np.ndarray:
+    """[n, 161] float32 log1p(|normal|) frames, the fixture trace input."""
+    return np.log1p(np.abs(np.random.default_rng(seed).standard_normal((n, 161)))).astype(np.float32)
+
+
+def ort_trace(path, frames, width):
+    """Run a step graph over frames [T,161]; returns masks [T,161] and final caches."""
+    sess = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
+    caches = [np.zeros((1, width, 161, 2 * d), np.float32) for d in (1, 2, 4, 8)]
+    masks = []
+    for z in frames:
+        feed = {"z": z.reshape(1, 1, 161, 1), **{f"c{k}": c for k, c in enumerate(caches)}}
+        mask, *caches = sess.run(["mask", "n0", "n1", "n2", "n3"], feed)
+        masks.append(mask.reshape(161))
+    return np.stack(masks), caches
+
+
+@unittest.skipUnless(HAVE_TORCH, "torch not installed")
+class CachedStepTest(unittest.TestCase):
+    def test_cached_vs_full(self):
+        frames = torch.from_numpy(seeded_frames())
+        for width in (12, 24, 36):
+            torch.manual_seed(362)
+            net = models.MaskNet(width, causal=True).eval()
+            with torch.no_grad():
+                for m in net.modules():  # make sure every bias is on and nonzero
+                    if isinstance(m, torch.nn.Conv2d):
+                        self.assertIsNotNone(m.bias)
+                        m.bias.add_(0.1)
+                full = net(frames.T[None, None])[0, 0]  # [161, T]
+                caches = net.initial_caches()
+                self.assertEqual([tuple(c.shape) for c in caches],
+                                 [(1, width, 161, 2 * d) for d in (1, 2, 4, 8)])
+                self.assertTrue(all(bool((c == 0).all()) for c in caches))
+                steps = []
+                for t in range(frames.shape[0]):
+                    mask, caches = net.step(frames[t].reshape(1, 1, 161, 1), caches)
+                    self.assertEqual(tuple(mask.shape), (1, 1, 161, 1))
+                    steps.append(mask.reshape(161))
+            diff = (torch.stack(steps, dim=1) - full).abs().max().item()
+            self.assertLessEqual(diff, 1e-5, f"width {width}")
+
+    def test_offline_has_no_step(self):
+        with self.assertRaises(ValueError):
+            models.MaskNet(12, causal=False).initial_caches()
+
+
+@unittest.skipUnless(HAVE_TORCH and HAVE_ORT, "torch or onnx/onnxruntime not installed")
+class ExportTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_export_trace(self):
+        torch.manual_seed(5)
+        net = models.MaskNet(24, causal=True).eval()
+        path = self.tmp / "g.onnx"
+        export.export_step(net, path)
+        model = onnx.load(str(path))
+        onnx.checker.check_model(model, full_check=True)
+        self.assertEqual([i.name for i in model.graph.input], ["z", "c0", "c1", "c2", "c3"])
+        self.assertEqual([o.name for o in model.graph.output], ["mask", "n0", "n1", "n2", "n3"])
+        self.assertEqual({o.domain or "ai.onnx": o.version for o in model.opset_import}["ai.onnx"], 17)
+        dims = {v.name: [d.dim_value for d in v.type.tensor_type.shape.dim]
+                for v in list(model.graph.input) + list(model.graph.output)}
+        self.assertEqual(dims["z"], [1, 1, 161, 1])
+        self.assertEqual(dims["mask"], [1, 1, 161, 1])
+        for k, d in enumerate((1, 2, 4, 8)):
+            self.assertEqual(dims[f"c{k}"], [1, 24, 161, 2 * d])
+            self.assertEqual(dims[f"n{k}"], [1, 24, 161, 2 * d])
+        frames = seeded_frames()
+        ref_masks, ref_caches = export.torch_trace(net, frames)
+        masks, caches = ort_trace(path, frames, 24)
+        self.assertLessEqual(np.abs(masks - ref_masks).max(), 1e-5)
+        for a, b in zip(caches, ref_caches):
+            self.assertLessEqual(np.abs(a - b).max(), 1e-5)
+
+    def test_node_roles_cover_six_convs(self):
+        torch.manual_seed(5)
+        path = self.tmp / "g.onnx"
+        export.export_step(models.MaskNet(12, causal=True).eval(), path)
+        roles = export.node_roles(onnx.load(str(path)))
+        self.assertEqual(tuple(roles), ROLES)
+        names = [n for r in ROLES for n in roles[r]]
+        convs = [n.name for n in onnx.load(str(path)).graph.node if n.op_type == "Conv"]
+        self.assertEqual(len(convs), 6)
+        self.assertEqual(sorted(names), sorted(convs))
+        self.assertEqual(len(set(names)), 6)
+
+    def test_make_fixture_is_deterministic(self):
+        a, b = self.tmp / "a.onnx", self.tmp / "b.onnx"
+        ha, hb = export.make_fixture(a), export.make_fixture(b)
+        self.assertEqual(ha, hb)
+        self.assertEqual(a.read_bytes(), b.read_bytes())
+        committed = json.loads((FIXTURES / "causal12-fp32.json").read_text())
+        self.assertEqual(ha, committed["sha256"], "committed fixture differs from make_fixture output")
+
+    def _fake_run(self, root, name, stamp, seed=0):
+        torch.manual_seed(seed)
+        sep = models.build(name)
+        run_id = f"{name}-s362-{stamp}"
+        run = root / run_id
+        run.mkdir(parents=True)
+        train.save_checkpoint(run / "best.pt", {"format": train.FORMAT, "mode": "train", "model_name": name,
+                                                 "run_id": run_id, "next_step": 1000, "model": sep.state_dict()})
+        return sep.net
+
+    def test_export_cli(self):
+        ck = self.tmp / "train"
+        self._fake_run(ck, "causal12", "20261216T100000Z", seed=1)
+        newest = self._fake_run(ck, "causal12", "20261216T120000Z", seed=2)
+        self._fake_run(ck, "offline24", "20261216T120000Z", seed=3)
+        self._fake_run(ck, "causal24", "20261216T120000Z", seed=4)
+        out = self.tmp / "export"
+        self.assertEqual(export.main(["--checkpoints", str(ck), "--out", str(out)]), 0)
+        manifest = json.loads((out / "models.json").read_text())
+        self.assertEqual(manifest["version"], 1)
+        self.assertEqual(manifest["missing"], ["causal36"])
+        by_id = {m["id"]: m for m in manifest["models"]}
+        self.assertEqual(set(by_id), {"causal12", "causal24", "fixture-causal12"})
+        self.assertTrue(by_id["fixture-causal12"]["fixture"])
+        for m in manifest["models"]:
+            self.assertEqual(export.sha256(out / m["file"]), m["sha256"])
+            self.assertEqual(tuple(m["nodes"]), ROLES)
+        self.assertEqual(by_id["causal12"]["file"], "causal12-fp32.onnx")
+        self.assertEqual(by_id["causal24"]["width"], 24)
+        frames = seeded_frames(20)
+        ref, _ = export.torch_trace(newest.eval(), frames)  # newest causal12 run was exported
+        got, _ = ort_trace(out / "causal12-fp32.onnx", frames, 12)
+        self.assertLessEqual(np.abs(got - ref).max(), 1e-5)
+
+    def test_export_cli_fails_on_divergence(self):
+        ck = self.tmp / "train"
+        self._fake_run(ck, "causal12", "20261216T100000Z")
+        with mock.patch.object(export, "TOLERANCE", -1.0):
+            self.assertNotEqual(export.main(["--checkpoints", str(ck), "--out", str(self.tmp / "x")]), 0)
+
+
+@unittest.skipUnless(HAVE_ORT, "onnx/onnxruntime not installed")
+class FixtureTest(unittest.TestCase):
+    """Runs without Torch: the committed fixture, its models.json entry and Torch trace."""
+
+    def setUp(self):
+        self.entry = json.loads((FIXTURES / "causal12-fp32.json").read_text())
+        self.path = FIXTURES / self.entry["file"]
+
+    def test_fixture_entry_and_hash(self):
+        import hashlib
+        self.assertEqual(hashlib.sha256(self.path.read_bytes()).hexdigest(), self.entry["sha256"])
+        self.assertEqual(self.entry["width"], 12)
+        self.assertIs(self.entry["fixture"], True)
+        onnx.checker.check_model(onnx.load(str(self.path)), full_check=True)
+
+    def test_fixture_node_roles(self):
+        convs = [n.name for n in onnx.load(str(self.path)).graph.node if n.op_type == "Conv"]
+        self.assertEqual(tuple(self.entry["nodes"]), ROLES)
+        names = [n for r in ROLES for n in self.entry["nodes"][r]]
+        self.assertEqual(len(convs), 6)
+        self.assertEqual(sorted(names), sorted(convs))
+        self.assertEqual(len(set(names)), 6)
+
+    def test_fixture_matches_torch_trace(self):
+        trace = np.load(FIXTURES / "causal12-trace.npz")
+        np.testing.assert_array_equal(trace["z"], seeded_frames())
+        masks, caches = ort_trace(self.path, trace["z"], 12)
+        self.assertLessEqual(np.abs(masks - trace["mask"]).max(), 1e-5)
+        for k, c in enumerate(caches):
+            self.assertEqual(trace[f"n{k}"].dtype, np.float32)
+            self.assertLessEqual(np.abs(c - trace[f"n{k}"]).max(), 1e-5)
 
 
 if __name__ == "__main__":

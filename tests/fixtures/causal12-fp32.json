@@ -1,0 +1,27 @@
+{
+  "id": "fixture-causal12",
+  "file": "causal12-fp32.onnx",
+  "width": 12,
+  "sha256": "71e0098e46baf3015085b509ee6d7d017cc52f41c1a74a3b8f66eb3844a12f1f",
+  "nodes": {
+    "stem": [
+      "/inp/Conv"
+    ],
+    "block1": [
+      "/blocks.0/conv/Conv"
+    ],
+    "block2": [
+      "/blocks.1/conv/Conv"
+    ],
+    "block3": [
+      "/blocks.2/conv/Conv"
+    ],
+    "block4": [
+      "/blocks.3/conv/Conv"
+    ],
+    "head": [
+      "/out/Conv"
+    ]
+  },
+  "fixture": true
+}

@@ -22,3 +22,6 @@ __pycache__/
 .env
 kaggle.json
 *token*
+
+# committed test fixtures
+!tests/fixtures/*.npz
