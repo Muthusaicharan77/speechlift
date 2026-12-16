@@ -1,0 +1,24 @@
+# data and run artifacts
+artifacts/
+data/
+*.npz
+*.wav
+*.flac
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.pt
+*.ckpt
+!tests/fixtures/*.onnx
+# native and vendor
+build/
+vendor/
+# python
+.venv/
+__pycache__/
+*.pyc
+# secrets
+.env
+kaggle.json
+*token*
