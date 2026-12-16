@@ -1,0 +1,24 @@
+{
+  "seed": 362,
+  "models": ["offline24", "causal12", "causal24", "causal36", "tasnet"],
+  "widths": {"offline24": 24, "causal12": 12, "causal24": 24, "causal36": 36},
+  "tasnet": {
+    "num_sources": 2, "enc_kernel_size": 32, "enc_num_feats": 128, "msk_kernel_size": 3,
+    "msk_num_feats": 64, "msk_num_hidden_feats": 128, "msk_num_layers": 6, "msk_num_stacks": 2,
+    "msk_activate": "sigmoid"
+  },
+  "batch": 8,
+  "microbatch_fallback": [4, 2],
+  "optimizer": {"name": "AdamW", "lr": 0.001, "betas": [0.9, 0.999], "eps": 1e-08, "weight_decay": 0.0001},
+  "grad_clip_norm": 5.0,
+  "loss": "l1_dialogue_plus_l1_background",
+  "crop_s": 2.0,
+  "val_every": 1000,
+  "val_clips": 16,
+  "val_dbr_db": 0,
+  "steps": 12000,
+  "log_every": 100,
+  "time_limit_s": 30600,
+  "qat": {"steps": 2000, "lr": 0.0001},
+  "timing": {"warmup": 30, "steps": 100}
+}

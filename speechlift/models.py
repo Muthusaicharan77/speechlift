@@ -1,0 +1,120 @@
+"""Torch models (spec T5): STFT mask nets, the Conv-TasNet baseline and the shared separator.
+
+`stft`/`istft` are Torch twins of `speechlift.dsp` with the same framing: 320-point real FFT,
+hop 160, sqrt periodic Hann both ways, frame starts -160, 0, 160, ..., one zero hop each side.
+Every model estimates dialogue; the background estimate is always `x - d_hat`.
+"""
+
+import re
+
+import torch
+import torch.nn.functional as F
+from torch import nn
+
+from speechlift import dsp
+
+N_FFT, HOP, N_BINS = dsp.N_FFT, dsp.HOP, dsp.N_BINS
+DILATIONS = (1, 2, 4, 8)
+MODELS = ("offline24", "causal12", "causal24", "causal36", "tasnet")
+TASNET_ARGS = dict(num_sources=2, enc_kernel_size=32, enc_num_feats=128, msk_kernel_size=3,
+                   msk_num_feats=64, msk_num_hidden_feats=128, msk_num_layers=6, msk_num_stacks=2,
+                   msk_activate="sigmoid")
+
+
+def _window(ref: torch.Tensor) -> torch.Tensor:
+    return torch.from_numpy(dsp.WINDOW).to(device=ref.device, dtype=ref.real.dtype)
+
+
+def stft(x: torch.Tensor) -> torch.Tensor:
+    """Real [B, L] -> complex [B, 161, ceil(L/160) + 1], same framing as dsp.stft."""
+    length = x.shape[-1]
+    t = dsp.n_frames(length)
+    total = (t - 1) * HOP + N_FFT
+    padded = F.pad(x, (HOP, total - HOP - length))
+    frames = padded.unfold(-1, N_FFT, HOP) * _window(x)  # [B, T, 320]
+    return torch.fft.rfft(frames, dim=-1).transpose(-1, -2)
+
+
+def istft(X: torch.Tensor, length: int) -> torch.Tensor:
+    """Complex [B, 161, T] -> real [B, length]: weighted overlap-add, normalized by summed window^2."""
+    t = X.shape[-1]
+    if X.shape[-2] != N_BINS or t != dsp.n_frames(length):
+        raise ValueError(f"expected [B, {N_BINS}, {dsp.n_frames(length)}] for length {length}, got {tuple(X.shape)}")
+    w = _window(X)
+    frames = torch.fft.irfft(X.transpose(-1, -2), n=N_FFT, dim=-1) * w  # [B, T, 320]
+    total = (t - 1) * HOP + N_FFT
+
+    def ola(f):  # [B, T, 320] -> [B, total]
+        return F.fold(f.transpose(1, 2), (1, total), (1, N_FFT), stride=(1, HOP)).reshape(f.shape[0], total)
+
+    out = ola(frames)
+    norm = ola((w * w).expand(1, t, N_FFT))
+    return out[:, HOP:HOP + length] / norm[:, HOP:HOP + length].clamp_min(1e-12)
+
+
+class _Block(nn.Module):
+    """x + ReLU(conv3x3(x)), frequency padding 1, time dilation d; causal pads 2d on the left only."""
+
+    def __init__(self, width: int, dilation: int, causal: bool):
+        super().__init__()
+        self.pad = (2 * dilation, 0) if causal else (dilation, dilation)
+        self.conv = nn.Conv2d(width, width, 3, dilation=(1, dilation))
+
+    def forward(self, x):
+        return x + torch.relu(self.conv(F.pad(x, (*self.pad, 1, 1))))
+
+
+class MaskNet(nn.Module):
+    """Log-magnitude [B,1,161,T] -> sigmoid mask [B,1,161,T]."""
+
+    def __init__(self, width: int, causal: bool):
+        super().__init__()
+        self.width, self.causal = width, causal
+        self.inp = nn.Conv2d(1, width, 1)
+        self.blocks = nn.ModuleList(_Block(width, d, causal) for d in DILATIONS)
+        self.out = nn.Conv2d(width, 1, 1)
+
+    def forward(self, z):
+        h = self.inp(z)
+        for block in self.blocks:
+            h = block(h)
+        return torch.sigmoid(self.out(h))
+
+
+class TasNet(nn.Module):
+    """torchaudio ConvTasNet with the spec overrides; [B,1,N] -> dialogue [B,N] (source 0)."""
+
+    def __init__(self):
+        super().__init__()
+        from torchaudio.models import ConvTasNet
+        self.net = ConvTasNet(**TASNET_ARGS)
+
+    def forward(self, x):
+        return self.net(x)[:, 0]
+
+
+class Separator(nn.Module):
+    """Mixture [B,N] -> (d_hat, b_hat), b_hat = x - d_hat."""
+
+    def __init__(self, net: nn.Module):
+        super().__init__()
+        self.net = net
+
+    def forward(self, x):
+        if isinstance(self.net, TasNet):
+            d_hat = self.net(x.unsqueeze(1))
+        else:
+            X = stft(x)
+            mask = self.net(torch.log1p(X.abs()).unsqueeze(1)).squeeze(1)
+            d_hat = istft(mask * X, x.shape[-1])
+        return d_hat, x - d_hat
+
+
+def build(name: str) -> nn.Module:
+    """Separator for one of offline24, causal12, causal24, causal36, tasnet."""
+    if name not in MODELS:
+        raise ValueError(f"unknown model {name!r}; expected one of {', '.join(MODELS)}")
+    if name == "tasnet":
+        return Separator(TasNet())
+    kind, width = re.fullmatch(r"(offline|causal)(\d+)", name).groups()
+    return Separator(MaskNet(int(width), causal=kind == "causal"))

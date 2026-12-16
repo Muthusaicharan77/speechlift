@@ -1,0 +1,331 @@
+"""Torch models, STFT twin, training determinism and checkpoints (spec T5).
+
+Synthetic seeded in-memory data and tiny temp packs only. Skipped explicitly when Torch is absent
+(the Pi lock has no Torch); the Kaggle GPU venv runs these without skips, on CPU tensors.
+"""
+
+import contextlib
+import csv
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+
+from speechlift import data, dsp
+
+try:
+    import torch
+    HAVE_TORCH = True
+except ImportError:
+    HAVE_TORCH = False
+
+if HAVE_TORCH:
+    from speechlift import models, train
+
+REPO = Path(__file__).resolve().parents[1]
+CLIP = data.CLIP
+
+
+def _wave(rng, n=CLIP):
+    t = np.arange(n) / data.SR
+    tone = 0.3 * np.sin(2 * np.pi * rng.uniform(100, 400) * t)
+    return (tone + 0.05 * rng.standard_normal(n)).astype(np.float32)
+
+
+def make_packs(root: Path, n_train=4, n_dev_groups=3) -> Path:
+    """Tiny packs in the T3 layout: train ids group:start, dev ids group:start:dbr{+6|+0|-6}."""
+    rng = np.random.default_rng(7)
+    root.mkdir(parents=True, exist_ok=True)
+    d_rows, b_rows, ids, groups = [], [], [], []
+    for i in range(n_train):
+        x, d, b = data.mix(_wave(rng), _wave(rng), 0.0)
+        d_rows.append(d), b_rows.append(b), ids.append(f"tr{i}:0"), groups.append(f"tr{i}")
+    np.savez(root / "train.npz", d=np.stack(d_rows), b=np.stack(b_rows), ids=np.array(ids),
+             groups=np.array(groups))
+    d_rows, b_rows, ids, groups = [], [], [], []
+    for g in range(n_dev_groups):
+        dd, bb = _wave(rng), _wave(rng)
+        for dbr in data.DBRS:
+            x, d, b = data.mix(dd, bb, dbr)
+            d_rows.append(d), b_rows.append(b)
+            ids.append(f"cv{g}:0:dbr{dbr:+.0f}"), groups.append(f"cv{g}")
+    np.savez(root / "dev.npz", d=np.stack(d_rows), b=np.stack(b_rows), ids=np.array(ids),
+             groups=np.array(groups))
+    (root / "manifest.jsonl").write_text('{"id": "synthetic"}\n')
+    return root
+
+
+def tiny_config(path: Path, **over) -> Path:
+    cfg = json.loads((REPO / "configs" / "experiment.json").read_text())
+    cfg.update({"batch": 2, "val_every": 2, "val_clips": 2})
+    cfg["timing"].update({"warmup": 1, "steps": 2})
+    cfg.update(over)
+    path.write_text(json.dumps(cfg))
+    return path
+
+
+def run_cli(argv) -> tuple[int, str]:
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = train.main([str(a) for a in argv])
+    return code, out.getvalue()
+
+
+def assert_states_close(case, a: dict, b: dict, tol=1e-6):
+    case.assertEqual(sorted(a), sorted(b))
+    for k in a:
+        case.assertTrue(torch.allclose(a[k].float(), b[k].float(), atol=tol, rtol=0), k)
+
+
+def flat_opt(state: dict) -> list:
+    out = []
+    for _, s in sorted(state["state"].items()):
+        out.extend(s[k] for k in sorted(s))
+    return out
+
+
+@unittest.skipUnless(HAVE_TORCH, "torch not installed")
+class StftTwinTest(unittest.TestCase):
+    def test_stft_istft_match_dsp(self):
+        rng = np.random.default_rng(1)
+        for n in (1, 159, 32000, 32001):
+            x = (0.5 * rng.uniform(-1, 1, n)).astype(np.float32)
+            X = models.stft(torch.from_numpy(x)[None])[0].numpy()
+            ref = dsp.stft(x)
+            self.assertEqual(X.shape, ref.shape)
+            np.testing.assert_allclose(X, ref, atol=1e-5, rtol=0)
+            y = models.istft(torch.from_numpy(ref)[None], n)[0].numpy()
+            np.testing.assert_allclose(y, dsp.istft(ref, n), atol=1e-5, rtol=0)
+            self.assertEqual(y.shape, (n,))
+
+
+@unittest.skipUnless(HAVE_TORCH, "torch not installed")
+class ModelTest(unittest.TestCase):
+    def setUp(self):
+        torch.manual_seed(0)
+
+    def test_mask_shape(self):
+        z = torch.rand(2, 1, 161, 37)
+        for causal in (False, True):
+            m = models.MaskNet(12, causal)(z)
+            self.assertEqual(m.shape, z.shape)
+            self.assertTrue(bool(((m > 0) & (m < 1)).all()))
+
+    def test_tasnet_nonmultiple_length(self):
+        x = torch.randn(1, 1, 32001) * 0.1
+        y = models.TasNet()(x)
+        self.assertEqual(tuple(y.shape), (1, 32001))
+
+    def test_causal_forward_future_invariance(self):
+        z = torch.rand(1, 1, 161, 60)
+        t = 30
+        z2 = z.clone()
+        z2[..., t + 1:] += torch.rand_like(z2[..., t + 1:])
+        net = models.MaskNet(12, causal=True).eval()
+        with torch.no_grad():
+            a, b = net(z), net(z2)
+        torch.testing.assert_close(a[..., :t + 1], b[..., :t + 1], atol=1e-6, rtol=0)
+        self.assertFalse(torch.allclose(a[..., t + 1:], b[..., t + 1:]))
+        off = models.MaskNet(12, causal=False).eval()
+        with torch.no_grad():
+            self.assertFalse(torch.allclose(off(z)[..., :t + 1], off(z2)[..., :t + 1]))
+
+    def test_build_and_separator(self):
+        x = torch.randn(2, 4000) * 0.1
+        for name in models.MODELS:
+            sep = models.build(name)
+            d_hat, b_hat = sep(x)
+            self.assertEqual(d_hat.shape, x.shape, name)
+            torch.testing.assert_close(b_hat, x - d_hat, atol=0, rtol=0)
+        self.assertEqual(models.build("causal36").net.width, 36)
+        self.assertFalse(models.build("offline24").net.causal)
+        with self.assertRaises(ValueError):
+            models.build("causal7")
+
+
+@unittest.skipUnless(HAVE_TORCH, "torch not installed")
+class BatchTest(unittest.TestCase):
+    def test_batch_rng_is_step_indexed_pcg64(self):
+        a = train.batch_rng(5).integers(0, 1 << 30, 4)
+        b = np.random.Generator(np.random.PCG64(np.random.SeedSequence([362, 5]))).integers(0, 1 << 30, 4)
+        np.testing.assert_array_equal(a, b)
+
+    def test_make_batch_deterministic_and_hop_aligned(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            packs = train.load_packs(make_packs(Path(tmp)), val_clips=2)
+        x1, d1, b1, info = train.make_batch(packs["train"], 3, batch=4, crop=32000, return_info=True)
+        x2, d2, b2 = train.make_batch(packs["train"], 3, batch=4, crop=32000)
+        np.testing.assert_array_equal(x1, x2)
+        self.assertEqual(x1.shape, (4, 32000))
+        np.testing.assert_array_equal(x1, d1 + b1)
+        self.assertTrue(all(s % dsp.HOP == 0 and 0 <= s <= CLIP - 32000 for s in info["starts"]))
+        self.assertTrue(set(info["dbrs"]) <= set(data.DBRS))
+        x3, _, _ = train.make_batch(packs["train"], 4, batch=4, crop=32000)
+        self.assertFalse(np.array_equal(x1, x3))
+
+    def test_validation_rows_first_groups_at_0db(self):
+        ids = np.array(["g1:0:dbr+6", "g1:0:dbr+0", "g1:0:dbr-6", "g0:5:dbr+6", "g0:5:dbr+0",
+                        "g0:5:dbr-6", "g2:0:dbr+6", "g2:0:dbr+0", "g2:0:dbr-6"])
+        groups = np.array([i.split(":")[0] for i in ids])
+        self.assertEqual(train.validation_rows(ids, groups, 2), [1, 4])
+        with self.assertRaises(ValueError):
+            train.validation_rows(ids, groups, 4)
+
+
+@unittest.skipUnless(HAVE_TORCH, "torch not installed")
+class CheckpointTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+        self.data = make_packs(self.tmp / "data")
+        self.cfg = tiny_config(self.tmp / "cfg.json")
+
+    def tearDown(self):
+        for p in self.tmp.rglob("*"):
+            if p.is_dir():
+                p.chmod(0o755)
+        self.tmp.chmod(0o755)
+        self._tmp.cleanup()
+
+    def train_args(self, out, steps, *extra):
+        return ["--mode", "train", "--model", "causal12", "--steps", steps, "--data", self.data,
+                "--out", out, "--config", self.cfg, *extra]
+
+    @staticmethod
+    def run_dir(out: Path) -> Path:
+        (d,) = [p for p in out.iterdir() if p.is_dir()]
+        return d
+
+    def load(self, path):
+        return torch.load(path, map_location="cpu", weights_only=True)
+
+    def test_checkpoint_resume(self):
+        code, log = run_cli(self.train_args(self.tmp / "a", 4))
+        self.assertEqual(code, 0, log)
+        full = self.run_dir(self.tmp / "a")
+        self.assertTrue(full.name.startswith("causal12-s362-"))
+        for name in ("step-000000.pt", "step-000002.pt", "step-000004.pt", "latest.pt", "best.pt"):
+            self.assertTrue((full / name).exists(), name)
+        rows = [json.loads(l) for l in log.splitlines() if l.startswith('{"step"')]
+        self.assertEqual([r["step"] for r in rows], [0, 2, 4])
+        with open(full / "val.csv") as f:
+            self.assertEqual([int(r["step"]) for r in csv.DictReader(f)], [0, 2, 4])
+
+        # interrupt after k=1 update via the controlled-exit path
+        calls = {"n": 0}
+
+        def time_up(t0, limit):
+            calls["n"] += 1
+            return calls["n"] > 1
+
+        with mock.patch.object(train, "_time_up", time_up):
+            code, log = run_cli(self.train_args(self.tmp / "b", 4))
+        self.assertEqual(code, 0, log)
+        self.assertIn("--resume", log)
+        part = self.run_dir(self.tmp / "b")
+        ck = self.load(part / "latest.pt")
+        self.assertEqual(ck["next_step"], 1)
+        self.assertTrue((part / "step-000001.pt").exists())
+        self.assertEqual(train.load_latest([part])["next_step"], 1)
+
+        code, log = run_cli(self.train_args(self.tmp / "b", 4, "--resume", part))
+        self.assertEqual(code, 0, log)
+        self.assertEqual([json.loads(l)["step"] for l in log.splitlines() if l.startswith('{"step"')], [2, 4])
+        for step in (2, 4):
+            a = self.load(full / f"step-{step:06d}.pt")
+            b = self.load(part / f"step-{step:06d}.pt")
+            self.assertEqual(a["next_step"], b["next_step"])
+            assert_states_close(self, a["model"], b["model"])
+            for x, y in zip(flat_opt(a["optimizer"]), flat_opt(b["optimizer"]), strict=True):
+                self.assertTrue(torch.allclose(x.float(), y.float(), atol=1e-6, rtol=0))
+            strip = lambda h: [{k: v for k, v in r.items() if k != "elapsed_s"} for r in h]  # noqa: E731
+            self.assertEqual(strip(a["val_history"]), strip(b["val_history"]))
+        self.assertEqual(self.load(full / "best.pt")["next_step"], self.load(part / "best.pt")["next_step"])
+
+    def test_crash_during_checkpoint_write(self):
+        out = self.tmp / "c"
+        code, log = run_cli(self.train_args(out, 2))
+        self.assertEqual(code, 0, log)
+        rd = self.run_dir(out)
+        before = train.load_latest([rd])
+        self.assertEqual(before["next_step"], 2)
+        sep = models.build("causal12")
+        state = dict(before, next_step=3)
+        with mock.patch.object(train.os, "replace", side_effect=RuntimeError("crash")):
+            with self.assertRaises(RuntimeError):
+                train.save_checkpoint(rd / "step-000003.pt", state)
+        (rd / "step-000004.pt.tmp").write_bytes(b"partial")  # a crash that left a torn temp file
+        self.assertFalse((rd / "step-000003.pt").exists())
+        after = train.load_latest([rd])
+        self.assertEqual(after["next_step"], 2)
+        assert_states_close(self, after["model"], before["model"], tol=0)
+        sep.load_state_dict(after["model"])
+        packs = train.load_packs(self.data, val_clips=2)
+        a = train.make_batch(packs["train"], after["next_step"], batch=2, crop=32000)
+        b = train.make_batch(packs["train"], 2, batch=2, crop=32000)
+        for u, v in zip(a, b):
+            np.testing.assert_array_equal(u, v)
+
+    def test_load_latest_skips_corrupt_and_picks_newest_across_dirs(self):
+        code, log = run_cli(self.train_args(self.tmp / "d", 2))
+        self.assertEqual(code, 0, log)
+        rd = self.run_dir(self.tmp / "d")
+        other = self.tmp / "other"
+        other.mkdir()
+        (other / "step-000009.pt").write_bytes(b"torn")
+        self.assertEqual(train.load_latest([other, rd])["next_step"], 2)
+        self.assertIsNone(train.load_latest([other]))
+        self.assertIsNone(train.load_latest([rd], model="tasnet"))
+
+    def test_resume_from_readonly_dir(self):
+        code, log = run_cli(self.train_args(self.tmp / "ro", 2))
+        self.assertEqual(code, 0, log)
+        ro = self.tmp / "ro"
+        rd = self.run_dir(ro)
+        listing = sorted(p.relative_to(ro) for p in ro.rglob("*"))
+        for p in [rd, ro]:
+            p.chmod(0o555)
+        try:
+            code, log = run_cli(self.train_args(self.tmp / "new", 4, "--resume", ro))
+        finally:
+            for p in [ro, rd]:
+                p.chmod(0o755)
+        self.assertEqual(code, 0, log)
+        self.assertEqual(sorted(p.relative_to(ro) for p in ro.rglob("*")), listing)
+        nd = self.run_dir(self.tmp / "new")
+        self.assertEqual(nd.name, rd.name)
+        for name in ("step-000000.pt", "step-000002.pt", "step-000004.pt", "latest.pt", "best.pt", "val.csv"):
+            self.assertTrue((nd / name).exists(), name)
+        self.assertEqual(self.load(nd / "latest.pt")["next_step"], 4)
+
+    def test_time_limit_saves_and_prints_resume(self):
+        out = self.tmp / "t"
+        code, log = run_cli(self.train_args(out, 4, "--time-limit-s", 0))
+        self.assertEqual(code, 0, log)
+        rd = self.run_dir(out)
+        self.assertEqual(self.load(rd / "latest.pt")["next_step"], 0)
+        self.assertIn(f"--resume {rd}", log)
+
+    def test_timing_mode_writes_csv(self):
+        out = self.tmp / "timing"
+        code, log = run_cli(["--mode", "timing", "--data", self.data, "--out", out, "--config", self.cfg])
+        self.assertEqual(code, 0, log)
+        (path,) = list(out.rglob("timing.csv"))
+        self.assertIn(str(path), log)
+        with open(path) as f:
+            rows = list(csv.DictReader(f))
+        self.assertEqual([r["model"] for r in rows], list(models.MODELS))
+        for r in rows:
+            self.assertEqual(int(r["timed_steps"]), 2)
+            self.assertGreater(float(r["p95_s"]), 0)
+            self.assertGreaterEqual(float(r["p95_s"]), float(r["median_s"]))
+            self.assertGreater(float(r["val_s"]), 0)
+            self.assertEqual(int(r["microbatch"]) * int(r["accumulation"]), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
