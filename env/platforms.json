@@ -1,0 +1,10 @@
+{
+  "pi": {
+    "python": "3.13.5 (main, Aug 10 2026, 12:06:59) [GCC 14.2.0]",
+    "machine": "aarch64",
+    "debian": "13.8",
+    "ort_sdk": "1.26.0",
+    "ort_sdk_sha256": "34ff1c2d0f12e2cf3d33a0c5f82e39792e1d581fbd6968fd7c30d173654be01a",
+    "soundfile_wheel_libsndfile": "1.2.2"
+  }
+}
