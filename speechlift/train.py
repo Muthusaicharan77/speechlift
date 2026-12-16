@@ -3,6 +3,7 @@
 CLI:
   python -m speechlift.train --mode timing --data DATA --out OUT/train
   python -m speechlift.train --mode train --model M [--steps S] [--resume PATH] --data DATA --out OUT/train
+  python -m speechlift.train --mode qat --model causalC --steps 2000 --data DATA --resume FP32 --cal QAT_CAL --out OUT/qat
 
 Training: seed 362, 2 s hop-aligned crops of the 4 s train clips, batch drawn from
 `batch_rng(step)` (clip, start and DBR, with replacement). The drawn DBR is applied to the whole
@@ -20,6 +21,13 @@ The run stops cleanly after `--time-limit-s` (default 8 h 30 min) of process tim
 deadline `--deadline-unix` / env SPEECHLIFT_DEADLINE_UNIX (set once per Kaggle session so several
 runs in one session share the cap), whichever comes first, saving where to resume.
 `--device {auto,cpu,cuda}` (auto = cuda if available).
+
+QAT (spec T9): every Conv of the causal net gets fixed-scale symmetric int8 fake quantization of
+its input, weight and output (scales from `search qat-cal`, zero point 0, -128..127), the weights
+start from the best FP32 checkpoint under --resume, the optimizer is new (lr = config qat.lr,
+1e-4), steps default to config qat.steps (2000); loss, batches, seed and validation are those of
+training. Checkpoints record mode "qat", the calibration and its hash, and the FP32 source. Rerunning
+the command (or --resume on an earlier QAT folder) continues the newest QAT checkpoint.
 """
 
 import argparse
@@ -138,10 +146,11 @@ def _load(path: Path) -> dict | None:
     return state
 
 
-def load_latest(dirs: list[Path], model: str | None = None) -> dict | None:
+def load_latest(dirs: list[Path], model: str | None = None, mode: str | None = None) -> dict | None:
     """Newest complete numbered checkpoint (highest step) found under any of dirs, or None.
 
-    Torn or unreadable files are skipped. With `model`, only that model's checkpoints count.
+    Torn or unreadable files are skipped. With `model`, only that model's checkpoints count; with
+    `mode`, only checkpoints of that mode (a checkpoint without a recorded mode counts as "train").
     The returned dict carries its source file in "_path".
     """
     found = []
@@ -158,9 +167,39 @@ def load_latest(dirs: list[Path], model: str | None = None) -> dict | None:
                 found.append((int(m.group(1)), p.stat().st_mtime, str(p), p))
     for _step, _mtime, _s, p in sorted(found, reverse=True):
         state = _load(p)
-        if state is not None and (model is None or state["model_name"] == model):
+        if state is not None and (model is None or state["model_name"] == model) \
+                and (mode is None or state.get("mode", "train") == mode):
             return state
     return None
+
+
+def load_best(paths: list[Path], model: str, mode: str = "train") -> dict | None:
+    """The best checkpoint to start QAT from: a named file as is, else under the given folders the
+    best.pt of the newest run (run_id timestamp, then mtime) of `model` written in `mode`."""
+    found = []
+    for d in paths:
+        d = Path(d)
+        files = [d] if d.is_file() else sorted(d.rglob("best.pt")) if d.is_dir() else []
+        for p in files:
+            state = _load(p)
+            if state is None or state.get("model_name") != model or state.get("mode", "train") != mode:
+                continue
+            found.append((state.get("run_id", "").rsplit("-", 1)[-1], p.stat().st_mtime, str(p), state))
+    return max(found, key=lambda t: t[:3])[3] if found else None
+
+
+def load_qat_cal(path: Path, model: str) -> dict:
+    """qat-cal.json from `search qat-cal`, checked against the model and the six Conv roles."""
+    cal = json.loads(Path(path).read_text())
+    width = int(re.fullmatch(r"causal(\d+)", model).group(1)) if re.fullmatch(r"causal(\d+)", model) else None
+    if width is None:
+        raise ValueError(f"QAT needs a causal model, got {model}")
+    if int(cal["width"]) != width:
+        raise ValueError(f"{path} is for width {cal['width']}, --model {model} has width {width}")
+    if sorted(cal["convs"]) != sorted(models.QAT_ROLES):
+        raise ValueError(f"{path} lists roles {sorted(cal['convs'])}, expected {sorted(models.QAT_ROLES)}")
+    cal["_sha256"] = _sha256(Path(path))
+    return cal
 
 
 # ---------------------------------------------------------------- training pieces
@@ -294,7 +333,12 @@ def _copy_run(src_dir: Path, dst_dir: Path) -> None:
 
 
 def run_train(args, cfg) -> int:
+    """--mode train, and --mode qat (spec T9): the same loop, loss, batches, validation and
+    checkpoints. QAT wraps every Conv in fixed-scale fake quantization from --cal, starts from the
+    best FP32 checkpoint under --resume with a fresh optimizer at the QAT learning rate (step 0,
+    new run_id), and resumes its own newest QAT checkpoint under --resume or --out if one exists."""
     t0 = time.monotonic()
+    qat = args.mode == "qat"
     device = _device(args.device)
     crop = round(cfg["crop_s"] * data.SR)
     packs = load_packs(args.data, cfg["val_clips"])
@@ -302,15 +346,38 @@ def run_train(args, cfg) -> int:
     out.mkdir(parents=True, exist_ok=True)
 
     torch.manual_seed(cfg["seed"])
-    sep = models.build(args.model).to(device)
-    opt = _optimizer(sep, cfg)
-    if args.resume:
-        ck = load_latest([Path(args.resume)], model=args.model)
+    sep = models.build(args.model)
+    cal, init = None, None
+    if qat:
+        cal = load_qat_cal(args.cal, args.model)
+        models.fake_quantize(sep.net, cal)
+    sep = sep.to(device)
+    lr = cfg["qat"]["lr"] if qat else None
+    opt = _optimizer(sep, cfg, lr)
+    resume = [Path(p) for p in (args.resume or [])]
+    ck = None
+    if qat:
+        ck = load_latest([*resume, out], model=args.model, mode="qat")
+        if ck is None:
+            init = load_best(resume, args.model, mode="train")
+            if init is None:
+                print(f"error: no FP32 {args.model} best checkpoint under {', '.join(map(str, resume))}",
+                      file=sys.stderr)
+                return 2
+            if init["manifest_sha256"] != packs["manifest_sha256"]:
+                print(f"error: checkpoint manifest {init['manifest_sha256']} differs from {args.data}",
+                      file=sys.stderr)
+                return 2
+    if ck is not None or (resume and not qat):
+        ck = ck if ck is not None else load_latest(resume, model=args.model, mode="train")
         if ck is None:
             print(f"error: no complete {args.model} checkpoint under {args.resume}", file=sys.stderr)
             return 2
         if ck["manifest_sha256"] != packs["manifest_sha256"]:
             print(f"error: checkpoint manifest {ck['manifest_sha256']} differs from {args.data}", file=sys.stderr)
+            return 2
+        if qat and ck.get("qat_cal_sha256") != cal["_sha256"]:
+            print(f"error: QAT checkpoint {ck['_path']} used another calibration than {args.cal}", file=sys.stderr)
             return 2
         sep.load_state_dict(ck["model"])
         opt.load_state_dict(ck["optimizer"])
@@ -323,9 +390,16 @@ def run_train(args, cfg) -> int:
         run_dir = out / run_id
         run_dir.mkdir(parents=True, exist_ok=True)
         _copy_run(Path(ck["_path"]).parent, run_dir)
+        init = ck.get("init_from")
         print(f"resumed {run_id} at step {step} from {ck['_path']}")
     else:
-        run_id = f"{args.model}-s{cfg['seed']}-{_utc_stamp()}"
+        if qat:  # FP32 -> QAT: weights only; optimizer, step and history start fresh
+            sep.load_state_dict(init["model"])
+            init = {"path": init["_path"], "run_id": init.get("run_id"), "next_step": init["next_step"],
+                    "best": init.get("best")}
+            torch.manual_seed(cfg["seed"])
+            print(f"QAT from FP32 {init['path']} (step {init['next_step']}), fresh optimizer at lr {lr}")
+        run_id = f"{args.model}{'-qat' if qat else ''}-s{cfg['seed']}-{_utc_stamp()}"
         run_dir = out / run_id
         run_dir.mkdir(parents=True, exist_ok=False)
         step, history, best = 0, [], None
@@ -336,12 +410,15 @@ def run_train(args, cfg) -> int:
     sys.stdout.flush()
 
     def checkpoint(at: int, *, numbered=True, as_best=False):
-        ck = {"format": FORMAT, "mode": "train", "model_name": args.model, "run_id": run_id, "next_step": at,
+        ck = {"format": FORMAT, "mode": args.mode, "model_name": args.model, "run_id": run_id, "next_step": at,
               "model": sep.state_dict(), "optimizer": opt.state_dict(), "torch_rng": torch.get_rng_state(),
               "cuda_rng": torch.cuda.get_rng_state() if device.type == "cuda" else None,
               "config": cfg, "manifest_sha256": packs["manifest_sha256"], "val_history": history,
               "best": best, "microbatch": state["microbatch"], "batch": cfg["batch"], "crop": crop,
               "torch_version": str(torch.__version__)}
+        if qat:
+            ck.update({"qat_cal": {k: v for k, v in cal.items() if not k.startswith("_")},
+                       "qat_cal_sha256": cal["_sha256"], "init_from": init, "lr": lr})
         paths = []
         if numbered:
             paths.append(run_dir / f"step-{at:06d}.pt")
@@ -355,7 +432,7 @@ def run_train(args, cfg) -> int:
         return at
 
     validated = {row["step"] for row in history}
-    saved = step if args.resume else None
+    saved = step if ck is not None else None
     while True:
         if step % cfg["val_every"] == 0 and step not in validated:
             score, excluded = validate(sep, packs["val"], chunk=cfg["batch"], device=device)
@@ -376,8 +453,9 @@ def run_train(args, cfg) -> int:
                 checkpoint(step)
             print(f"time limit or session deadline reached after {time.monotonic() - t0:.0f} s at step {step} "
                   f"(limit {args.time_limit_s:.0f} s, deadline {args.deadline_unix}); resume with: "
-                  f"python -m speechlift.train --mode train --model {args.model} --steps {args.steps} "
-                  f"--resume {run_dir} --data {args.data} --out {args.out}", flush=True)
+                  f"python -m speechlift.train --mode {args.mode} --model {args.model} --steps {args.steps} "
+                  f"--resume {run_dir} --data {args.data} --out {args.out}"
+                  + (f" --cal {args.cal}" if qat else ""), flush=True)
             return 0
         loss = update_with_fallback(sep, opt, make_batch(packs["train"], step, batch=cfg["batch"], crop=crop),
                                     state, cfg, device)
@@ -463,7 +541,8 @@ def main(argv=None) -> int:
     ap.add_argument("--mode", required=True, choices=["timing", "train", "qat"])
     ap.add_argument("--model", choices=models.MODELS)
     ap.add_argument("--steps", type=int)
-    ap.add_argument("--resume", type=Path)
+    ap.add_argument("--resume", type=Path, action="append",
+                    help="checkpoint file or folder (repeatable); qat: FP32 best.pt source, and earlier QAT runs")
     ap.add_argument("--cal", type=Path, help="QAT calibration JSON (qat mode, spec T9)")
     ap.add_argument("--data", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
@@ -484,12 +563,13 @@ def main(argv=None) -> int:
     _setup_torch()
     if args.mode == "timing":
         return run_timing(args, cfg)
-    if args.mode == "qat":
-        print("error: --mode qat needs the T9 calibration contract (qat-cal.json) and is not implemented yet",
-              file=sys.stderr)
-        return 2
     if not args.model:
-        ap.error("--mode train needs --model")
+        ap.error(f"--mode {args.mode} needs --model")
+    if args.mode == "qat":
+        if args.cal is None or not args.resume:
+            ap.error("--mode qat needs --cal QAT_CAL and --resume FP32")
+        if args.steps is None:
+            args.steps = cfg["qat"]["steps"]
     if args.steps is None:
         args.steps = cfg["steps"]
     return run_train(args, cfg)

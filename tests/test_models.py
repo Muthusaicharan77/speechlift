@@ -487,9 +487,16 @@ class ExportTest(unittest.TestCase):
         run = root / run_id
         run.mkdir(parents=True)
 
+        extra = {}
+        if mode == "qat":  # T9 QAT checkpoints carry their calibration; plausible fixed scales here
+            extra["qat_cal"] = {"width": sep.net.width, "qmin": -128, "qmax": 127, "zero_point": 0, "convs": {
+                role: {"input_scale": 0.05, "output_scale": 0.05,
+                       "weight_scale": float(sep.net.get_submodule(m).weight.abs().max()) / 127}
+                for role, m in models.QAT_ROLES.items()}}
+
         def ck(step):
             return {"format": train.FORMAT, "mode": mode, "model_name": name, "run_id": run_id,
-                    "next_step": step, "model": sep.state_dict()}
+                    "next_step": step, "model": sep.state_dict(), **extra}
         train.save_checkpoint(run / "best.pt", ck(best_step))
         if latest_step is not None:
             train.save_checkpoint(run / "latest.pt", ck(latest_step))
@@ -541,8 +548,10 @@ class ExportTest(unittest.TestCase):
         ck = self.tmp / "qat"
         self._fake_run(ck, "causal24", "20261216T100000Z", mode="train")
         self._fake_run(ck, "causal24", "20261216T090000Z", seed=6, mode="qat")
-        manifest, _, log = self._export(ck, "--mode", "qat")
-        self.assertEqual([m["id"] for m in manifest["models"]], ["causal24", "fixture-causal12"])
+        manifest, out, log = self._export(ck, "--mode", "qat")
+        self.assertEqual([m["id"] for m in manifest["models"]], ["causal24-qat", "fixture-causal12"])
+        self.assertEqual(manifest["models"][0]["file"], "causal24-qat.onnx")
+        self.assertTrue(manifest["models"][0]["parity"]["ok"])
         self.assertIn("causal24-s362-20261216T090000Z", log)
 
     def test_export_cli_fails_on_divergence(self):

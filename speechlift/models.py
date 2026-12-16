@@ -156,3 +156,50 @@ def build(name: str) -> nn.Module:
         return Separator(TasNet())
     kind, width = re.fullmatch(r"(offline|causal)(\d+)", name).groups()
     return Separator(MaskNet(int(width), causal=kind == "causal"))
+
+
+# ---------------------------------------------------------------- QAT (spec T9)
+
+QAT_ROLES = {"stem": "inp", "block1": "blocks.0.conv", "block2": "blocks.1.conv", "block3": "blocks.2.conv",
+             "block4": "blocks.3.conv", "head": "out"}
+
+
+class FakeQuantConv2d(nn.Conv2d):
+    """Conv2d whose input, weight and output pass through fixed per-tensor symmetric int8 fake
+    quantization (scale from calibration, zero point 0, range -128..127). The same module serves the
+    full and the cached step forms, so both share one quantizer per tensor. Parameters and state-dict
+    keys are those of nn.Conv2d; the scales are plain floats (exported as QDQ constants)."""
+
+    QMIN, QMAX = -128, 127
+
+    def __init__(self, conv: nn.Conv2d, input_scale: float, weight_scale: float, output_scale: float):
+        super().__init__(conv.in_channels, conv.out_channels, conv.kernel_size, stride=conv.stride,
+                         padding=conv.padding, dilation=conv.dilation, groups=conv.groups,
+                         bias=conv.bias is not None, padding_mode=conv.padding_mode,
+                         device=conv.weight.device, dtype=conv.weight.dtype)
+        self.load_state_dict(conv.state_dict())
+        self.input_scale, self.weight_scale, self.output_scale = (float(input_scale), float(weight_scale),
+                                                                  float(output_scale))
+
+    def _fq(self, t, scale):
+        return torch.fake_quantize_per_tensor_affine(t, scale, 0, self.QMIN, self.QMAX)
+
+    def forward(self, x):
+        y = self._conv_forward(self._fq(x, self.input_scale), self._fq(self.weight, self.weight_scale), self.bias)
+        return self._fq(y, self.output_scale)
+
+
+def fake_quantize(net: MaskNet, cal: dict) -> MaskNet:
+    """Replace the Convs named in cal["convs"] (roles stem, block1..4, head) by FakeQuantConv2d, in place."""
+    if int(cal.get("width", net.width)) != net.width:
+        raise ValueError(f"calibration is for width {cal['width']}, model width is {net.width}")
+    if cal.get("qmin", -128) != -128 or cal.get("qmax", 127) != 127 or cal.get("zero_point", 0) != 0:
+        raise ValueError("QAT expects signed symmetric int8 calibration (-128..127, zero point 0)")
+    for role, scales in cal["convs"].items():
+        path = QAT_ROLES[role].split(".")
+        parent = net
+        for p in path[:-1]:
+            parent = parent[int(p)] if p.isdigit() else getattr(parent, p)
+        setattr(parent, path[-1], FakeQuantConv2d(getattr(parent, path[-1]), scales["input_scale"],
+                                                  scales["weight_scale"], scales["output_scale"]))
+    return net
