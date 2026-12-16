@@ -63,13 +63,22 @@ class WavContractError(ValueError):
     """Input or arguments outside the CLI contract (exit code 2)."""
 
 
-def make_session(model_path):
+def make_session(model_path, *, optimize=True, profile_prefix=None):
+    """Deployment session: CPU EP, 1/1 threads, sequential, all graph optimizations.
+
+    optimize=False disables graph optimizations (QDQ reference semantics, no fused int8 kernels);
+    profile_prefix enables ORT profiling into files with that prefix (spec T9 kernel profile).
+    """
     import onnxruntime as ort
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = 1
     opts.inter_op_num_threads = 1
     opts.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
-    opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+    opts.graph_optimization_level = (ort.GraphOptimizationLevel.ORT_ENABLE_ALL if optimize
+                                     else ort.GraphOptimizationLevel.ORT_DISABLE_ALL)
+    if profile_prefix is not None:
+        opts.enable_profiling = True
+        opts.profile_file_prefix = str(profile_prefix)
     return ort.InferenceSession(str(model_path), sess_options=opts, providers=["CPUExecutionProvider"])
 
 
