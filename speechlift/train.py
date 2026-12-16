@@ -16,7 +16,10 @@ Run folder `OUT/<run_id>/` (run_id = `<model>-s362-<UTC timestamp>`) holds `step
 `val.csv`. A checkpoint's number is its next step (updates done). `--resume PATH` (file or
 directory, may be read-only) loads the newest complete checkpoint for the model, copies that run's
 checkpoints into `OUT/<run_id>/` and continues there; nothing is written under PATH.
-The run stops cleanly after `--time-limit-s` (default 8 h 30 min), saving where to resume.
+The run stops cleanly after `--time-limit-s` (default 8 h 30 min) of process time or at the session
+deadline `--deadline-unix` / env SPEECHLIFT_DEADLINE_UNIX (set once per Kaggle session so several
+runs in one session share the cap), whichever comes first, saving where to resume.
+`--device {auto,cpu,cuda}` (auto = cuda if available).
 """
 
 import argparse
@@ -162,8 +165,13 @@ def load_latest(dirs: list[Path], model: str | None = None) -> dict | None:
 
 # ---------------------------------------------------------------- training pieces
 
-def _device() -> torch.device:
-    return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+def _device(choice: str = "auto") -> torch.device:
+    """auto = cuda if available else cpu; tests pin cpu (spec: CPU tensors in the GPU venv)."""
+    if choice == "auto":
+        choice = "cuda" if torch.cuda.is_available() else "cpu"
+    if choice == "cuda" and not torch.cuda.is_available():
+        raise SystemExit("error: --device cuda but CUDA is not available")
+    return torch.device(choice)
 
 
 def _setup_torch():
@@ -247,7 +255,10 @@ def validate(sep, val: dict, *, chunk: int, device) -> tuple[float | None, int]:
     return (float(np.mean(scores)) if scores else None), excluded
 
 
-def _time_up(t0: float, limit_s: float) -> bool:
+def _time_up(t0: float, limit_s: float, deadline_unix: float | None = None) -> bool:
+    """True once this process has run limit_s, or the session deadline (Unix time) has passed."""
+    if deadline_unix is not None and time.time() >= deadline_unix:
+        return True
     return time.monotonic() - t0 >= limit_s
 
 
@@ -284,7 +295,7 @@ def _copy_run(src_dir: Path, dst_dir: Path) -> None:
 
 def run_train(args, cfg) -> int:
     t0 = time.monotonic()
-    device = _device()
+    device = _device(args.device)
     crop = round(cfg["crop_s"] * data.SR)
     packs = load_packs(args.data, cfg["val_clips"])
     out = Path(args.out)
@@ -360,10 +371,11 @@ def run_train(args, cfg) -> int:
             saved = checkpoint(step, as_best=improved)
         if step >= args.steps:
             break
-        if _time_up(t0, args.time_limit_s):
+        if _time_up(t0, args.time_limit_s, args.deadline_unix):
             if saved != step:
                 checkpoint(step)
-            print(f"time limit reached after {time.monotonic() - t0:.0f} s at step {step}; resume with: "
+            print(f"time limit or session deadline reached after {time.monotonic() - t0:.0f} s at step {step} "
+                  f"(limit {args.time_limit_s:.0f} s, deadline {args.deadline_unix}); resume with: "
                   f"python -m speechlift.train --mode train --model {args.model} --steps {args.steps} "
                   f"--resume {run_dir} --data {args.data} --out {args.out}", flush=True)
             return 0
@@ -386,7 +398,7 @@ def run_train(args, cfg) -> int:
 
 
 def run_timing(args, cfg) -> int:
-    device = _device()
+    device = _device(args.device)
     crop = round(cfg["crop_s"] * data.SR)
     packs = load_packs(args.data, cfg["val_clips"])
     run_id = f"timing-s{cfg['seed']}-{_utc_stamp()}"
@@ -457,11 +469,18 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--config", type=Path, default=CONFIG)
     ap.add_argument("--time-limit-s", type=float, default=None,
-                    help="controlled exit after this wall time (default: config time_limit_s, 30600)")
+                    help="controlled exit after this process wall time (default: config time_limit_s, 30600)")
+    ap.add_argument("--deadline-unix", type=float, default=None,
+                    help="session deadline as Unix time; overrides env SPEECHLIFT_DEADLINE_UNIX. "
+                         "Training stops at the earlier of this and --time-limit-s")
+    ap.add_argument("--device", choices=["auto", "cpu", "cuda"], default="auto",
+                    help="auto = cuda if available else cpu")
     args = ap.parse_args(argv)
     cfg = _load_config(args.config)
     if args.time_limit_s is None:
         args.time_limit_s = cfg["time_limit_s"]
+    if args.deadline_unix is None and os.environ.get("SPEECHLIFT_DEADLINE_UNIX"):
+        args.deadline_unix = float(os.environ["SPEECHLIFT_DEADLINE_UNIX"])
     _setup_torch()
     if args.mode == "timing":
         return run_timing(args, cfg)

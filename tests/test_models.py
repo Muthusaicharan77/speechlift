@@ -8,7 +8,9 @@ import contextlib
 import csv
 import io
 import json
+import os
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -68,10 +70,11 @@ def tiny_config(path: Path, **over) -> Path:
     return path
 
 
-def run_cli(argv) -> tuple[int, str]:
+def run_cli(argv, device="cpu") -> tuple[int, str]:
+    """Spec: cloud tests run with CPU tensors inside the GPU venv, so the CLI is pinned to CPU."""
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
-        code = train.main([str(a) for a in argv])
+        code = train.main([str(a) for a in argv] + ["--device", device])
     return code, out.getvalue()
 
 
@@ -218,7 +221,7 @@ class CheckpointTest(unittest.TestCase):
         # interrupt after k=1 update via the controlled-exit path
         calls = {"n": 0}
 
-        def time_up(t0, limit):
+        def time_up(*_args):
             calls["n"] += 1
             return calls["n"] > 1
 
@@ -309,6 +312,40 @@ class CheckpointTest(unittest.TestCase):
         rd = self.run_dir(out)
         self.assertEqual(self.load(rd / "latest.pt")["next_step"], 0)
         self.assertIn(f"--resume {rd}", log)
+
+    def test_device_flag_pins_cpu(self):
+        code, log = run_cli(self.train_args(self.tmp / "dev", 0))
+        self.assertEqual(code, 0, log)
+        self.assertIn("device cpu\n", log)
+        self.assertEqual(train._device("cpu").type, "cpu")
+        self.assertEqual(train._device("auto").type, "cuda" if torch.cuda.is_available() else "cpu")
+
+    def test_past_deadline_exits_with_checkpoint(self):
+        past = time.time() - 10
+        code, log = run_cli(self.train_args(self.tmp / "dl", 4, "--deadline-unix", past))
+        self.assertEqual(code, 0, log)
+        rd = self.run_dir(self.tmp / "dl")
+        self.assertEqual(self.load(rd / "latest.pt")["next_step"], 0)
+        self.assertTrue((rd / "step-000000.pt").exists())
+        self.assertIn(f"--resume {rd}", log)
+        self.assertIn("deadline", log)
+
+    def test_deadline_env_var_and_flag_override(self):
+        past, future = time.time() - 10, time.time() + 3600
+        with mock.patch.dict(os.environ, {"SPEECHLIFT_DEADLINE_UNIX": str(past)}):
+            code, log = run_cli(self.train_args(self.tmp / "env", 4))
+            self.assertEqual(code, 0, log)
+            self.assertEqual(self.load(self.run_dir(self.tmp / "env") / "latest.pt")["next_step"], 0)
+            code, log = run_cli(self.train_args(self.tmp / "flag", 2, "--deadline-unix", future))
+            self.assertEqual(code, 0, log)
+            self.assertEqual(self.load(self.run_dir(self.tmp / "flag") / "latest.pt")["next_step"], 2)
+
+    def test_time_up_takes_earlier_limit(self):
+        now = time.monotonic()
+        self.assertFalse(train._time_up(now, 3600, None))
+        self.assertTrue(train._time_up(now, 3600, time.time() - 1))
+        self.assertFalse(train._time_up(now, 3600, time.time() + 3600))
+        self.assertTrue(train._time_up(now - 10, 5, time.time() + 3600))
 
     def test_timing_mode_writes_csv(self):
         out = self.tmp / "timing"
