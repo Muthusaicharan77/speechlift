@@ -1,0 +1,113 @@
+Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+test_language_and_singing_rows (test_data_metrics.ChallengeTests.test_language_and_singing_rows) ... ok
+test_language_reduction (test_data_metrics.ChallengeTests.test_language_reduction) ... ok
+test_singer_shortfall (test_data_metrics.ChallengeTests.test_singer_shortfall) ... ok
+test_crop_rank_key (test_data_metrics.KeyAndResampleTests.test_crop_rank_key) ... ok
+test_resample_ratio (test_data_metrics.KeyAndResampleTests.test_resample_ratio) ... ok
+test_valid_crop_starts (test_data_metrics.KeyAndResampleTests.test_valid_crop_starts) ... ok
+test_metric_values (test_data_metrics.MetricTests.test_metric_values) ... ok
+test_si_sdr_silence (test_data_metrics.MetricTests.test_si_sdr_silence) ... ok
+test_singing_leakage_without_dialogue (test_data_metrics.MetricTests.test_singing_leakage_without_dialogue) ... ok
+test_exact_stem_sum (test_data_metrics.MixTests.test_exact_stem_sum) ... ok
+test_mix_rejects_silent_stem (test_data_metrics.MixTests.test_mix_rejects_silent_stem) ... ok
+test_mix_requested_ratio (test_data_metrics.MixTests.test_mix_requested_ratio) ... ok
+test_count_shortfall (test_data_metrics.PrepareTests.test_count_shortfall) ... ok
+test_prepare_interrupted_keeps_previous (test_data_metrics.PrepareTests.test_prepare_interrupted_keeps_previous) ... ok
+test_split_source_disjoint (test_data_metrics.PrepareTests.test_split_source_disjoint) ... ok
+test_stale_temp_siblings_removed (test_data_metrics.PrepareTests.test_stale_temp_siblings_removed) ... ok
+test_unequal_stem_lengths (test_data_metrics.PrepareTests.test_unequal_stem_lengths) ... ok
+test_write_packs_atomic_replaces (test_data_metrics.PrepareTests.test_write_packs_atomic_replaces) ... ok
+test_frame_convention (test_data_metrics.StftTests.test_frame_convention) ... ok
+test_stft_roundtrip (test_data_metrics.StftTests.test_stft_roundtrip) ... ok
+test_window_overlap_adds_to_one (test_data_metrics.StftTests.test_window_overlap_adds_to_one) ... ok
+test_duplicate_or_corrupt_tar (test_data_metrics.TarTests.test_duplicate_or_corrupt_tar) ... ok
+test_md5_mismatch (test_data_metrics.TarTests.test_md5_mismatch) ... ok
+test_non_regular_member (test_data_metrics.TarTests.test_non_regular_member) ... ok
+test_stream_tar_parts_filters_and_verifies (test_data_metrics.TarTests.test_stream_tar_parts_filters_and_verifies) ... ok
+test_batch_rng_is_step_indexed_pcg64 (test_models.BatchTest.test_batch_rng_is_step_indexed_pcg64) ... ok
+test_make_batch_deterministic_and_hop_aligned (test_models.BatchTest.test_make_batch_deterministic_and_hop_aligned) ... ok
+test_validation_rows_first_groups_at_0db (test_models.BatchTest.test_validation_rows_first_groups_at_0db) ... ok
+test_cached_vs_full (test_models.CachedStepTest.test_cached_vs_full) ... ok
+test_offline_has_no_step (test_models.CachedStepTest.test_offline_has_no_step) ... ok
+test_checkpoint_resume (test_models.CheckpointTest.test_checkpoint_resume) ... ok
+test_crash_during_checkpoint_write (test_models.CheckpointTest.test_crash_during_checkpoint_write) ... ok
+test_deadline_env_var_and_flag_override (test_models.CheckpointTest.test_deadline_env_var_and_flag_override) ... ok
+test_device_flag_pins_cpu (test_models.CheckpointTest.test_device_flag_pins_cpu) ... ok
+test_load_latest_skips_corrupt_and_picks_newest_across_dirs (test_models.CheckpointTest.test_load_latest_skips_corrupt_and_picks_newest_across_dirs) ... ok
+test_past_deadline_exits_with_checkpoint (test_models.CheckpointTest.test_past_deadline_exits_with_checkpoint) ... ok
+test_resume_from_readonly_dir (test_models.CheckpointTest.test_resume_from_readonly_dir) ... ok
+test_time_limit_saves_and_prints_resume (test_models.CheckpointTest.test_time_limit_saves_and_prints_resume) ... ok
+test_time_up_takes_earlier_limit (test_models.CheckpointTest.test_time_up_takes_earlier_limit) ... ok
+test_timing_mode_writes_csv (test_models.CheckpointTest.test_timing_mode_writes_csv) ... ok
+test_export_cli (test_models.ExportTest.test_export_cli) ... skipped 'torch or onnx/onnxruntime not installed'
+test_export_cli_fails_on_divergence (test_models.ExportTest.test_export_cli_fails_on_divergence) ... skipped 'torch or onnx/onnxruntime not installed'
+test_export_cli_min_step (test_models.ExportTest.test_export_cli_min_step) ... skipped 'torch or onnx/onnxruntime not installed'
+test_export_cli_qat_mode (test_models.ExportTest.test_export_cli_qat_mode) ... skipped 'torch or onnx/onnxruntime not installed'
+test_export_trace (test_models.ExportTest.test_export_trace) ... skipped 'torch or onnx/onnxruntime not installed'
+test_make_fixture_is_deterministic (test_models.ExportTest.test_make_fixture_is_deterministic) ... skipped 'torch or onnx/onnxruntime not installed'
+test_node_roles_cover_six_convs (test_models.ExportTest.test_node_roles_cover_six_convs) ... skipped 'torch or onnx/onnxruntime not installed'
+test_fixture_entry_and_hash (test_models.FixtureTest.test_fixture_entry_and_hash) ... skipped 'onnx/onnxruntime not installed'
+test_fixture_matches_torch_trace (test_models.FixtureTest.test_fixture_matches_torch_trace) ... skipped 'onnx/onnxruntime not installed'
+test_fixture_node_roles (test_models.FixtureTest.test_fixture_node_roles) ... skipped 'onnx/onnxruntime not installed'
+test_build_and_separator (test_models.ModelTest.test_build_and_separator) ... ok
+test_causal_forward_future_invariance (test_models.ModelTest.test_causal_forward_future_invariance) ... ok
+test_mask_shape (test_models.ModelTest.test_mask_shape) ... ok
+test_tasnet_nonmultiple_length (test_models.ModelTest.test_tasnet_nonmultiple_length) ... ok
+test_stft_istft_match_dsp (test_models.StftTwinTest.test_stft_istft_match_dsp) ... ok
+test_frozen_artifact_hash (test_search.ArtifactTest.test_frozen_artifact_hash) ... skipped 'onnx/onnxruntime not installed'
+test_bench_fixture_pinned (test_search.BenchTest.test_bench_fixture_pinned) ... skipped 'onnx/onnxruntime not installed'
+test_parse_profile (test_search.BenchTest.test_parse_profile) ... skipped 'onnx/onnxruntime not installed'
+test_rt_pass_and_conditions (test_search.BenchTest.test_rt_pass_and_conditions) ... skipped 'onnx/onnxruntime not installed'
+test_fallbacks (test_search.FreezeRuleTest.test_fallbacks) ... skipped 'onnx/onnxruntime not installed'
+test_select_within_1db_highest_then_rtf_then_id (test_search.FreezeRuleTest.test_select_within_1db_highest_then_rtf_then_id) ... skipped 'onnx/onnxruntime not installed'
+test_pareto_dominance (test_search.ParetoTest.test_pareto_dominance) ... skipped 'onnx/onnxruntime not installed'
+test_pareto_ties (test_search.ParetoTest.test_pareto_ties) ... skipped 'onnx/onnxruntime not installed'
+test_ptq_sweep_freeze (test_search.PipelineTest.test_ptq_sweep_freeze) ... skipped 'onnxruntime or optuna not installed'
+test_qat_fake_quant_parity_with_qdq (test_search.QATTest.test_qat_fake_quant_parity_with_qdq) ... skipped 'torch or onnx/onnxruntime not installed'
+test_qat_rejects_wrong_width_cal (test_search.QATTest.test_qat_rejects_wrong_width_cal) ... skipped 'torch or onnx/onnxruntime not installed'
+test_train_qat_mode_and_export (test_search.QATTest.test_train_qat_mode_and_export) ... skipped 'torch or onnx/onnxruntime not installed'
+test_calibration_dicts_count_and_order (test_search.QuantTest.test_calibration_dicts_count_and_order) ... skipped 'onnx/onnxruntime not installed'
+test_calibration_uses_every_dict (test_search.QuantTest.test_calibration_uses_every_dict) ... skipped 'onnx/onnxruntime not installed'
+test_quant_nodes_by_policy (test_search.QuantTest.test_quant_nodes_by_policy) ... skipped 'onnx/onnxruntime not installed'
+test_search_rows_skip_checkpoint_groups (test_search.QuantTest.test_search_rows_skip_checkpoint_groups) ... skipped 'onnx/onnxruntime not installed'
+test_signed_zero_points_and_unsigned_retry (test_search.QuantTest.test_signed_zero_points_and_unsigned_retry) ... skipped 'onnx/onnxruntime not installed'
+test_decode_downmix_and_errors (test_sources.DecodeTests.test_decode_downmix_and_errors) ... ok
+test_contiguous_and_interleaved (test_sources.DnrGroupingTests.test_contiguous_and_interleaved) ... ok
+test_dnr_archive_to_packs (test_sources.DnrGroupingTests.test_dnr_archive_to_packs) ... ok
+test_dnr_source_yields_tracks (test_sources.DnrGroupingTests.test_dnr_source_yields_tracks) ... ok
+test_parse_member (test_sources.DnrGroupingTests.test_parse_member) ... ok
+test_spool_cap_and_duplicates (test_sources.DnrGroupingTests.test_spool_cap_and_duplicates) ... ok
+test_unwanted_tracks_not_buffered (test_sources.DnrGroupingTests.test_unwanted_tracks_not_buffered) ... ok
+test_credits_and_split (test_sources.EscTests.test_credits_and_split) ... ok
+test_src_file_across_splits_fails (test_sources.EscTests.test_src_file_across_splits_fails) ... ok
+test_audio_path (test_sources.FmaTests.test_audio_path) ... ok
+test_eligible_split_and_artist_overlap (test_sources.FmaTests.test_eligible_split_and_artist_overlap) ... ok
+test_tracks_csv_and_licence (test_sources.FmaTests.test_tracks_csv_and_licence) ... ok
+test_corrupt_gzip_in_unverified_part_is_transport_error (test_sources.RobustnessTests.test_corrupt_gzip_in_unverified_part_is_transport_error) ... ok
+test_grouper_releases_without_optional_files (test_sources.RobustnessTests.test_grouper_releases_without_optional_files) ... ok
+test_html_error_page_is_transport_error (test_sources.RobustnessTests.test_html_error_page_is_transport_error) ... ok
+test_zip_member_errors_become_ingest_errors (test_sources.RobustnessTests.test_zip_member_errors_become_ingest_errors) ... ok
+test_tracks_from_components (test_sources.StemMixTests.test_tracks_from_components) ... ok
+test_hashed_download (test_sources.TransportTests.test_hashed_download) ... ok
+test_mirror_retry_once_in_same_budget (test_sources.TransportTests.test_mirror_retry_once_in_same_budget) ... ok
+test_throughput_projection (test_sources.TransportTests.test_throughput_projection) ... ok
+test_singer_members (test_sources.VocalSetTests.test_singer_members) ... ok
+test_cli_errors (test_stream.CliTest.test_cli_errors) ... skipped 'soundfile/onnxruntime not installed'
+test_cli_ok (test_stream.CliTest.test_cli_ok) ... skipped 'soundfile/onnxruntime not installed'
+test_large_gain_no_clip (test_stream.CliTest.test_large_gain_no_clip) ... skipped 'soundfile/onnxruntime not installed'
+test_output_missing_dir_or_same_as_input (test_stream.CliTest.test_output_missing_dir_or_same_as_input) ... skipped 'soundfile/onnxruntime not installed'
+test_pcm16_input (test_stream.CliTest.test_pcm16_input) ... skipped 'soundfile/onnxruntime not installed'
+test_read_wav_checked (test_stream.CliTest.test_read_wav_checked) ... skipped 'soundfile/onnxruntime not installed'
+test_zero_gain_bitexact (test_stream.CliTest.test_zero_gain_bitexact) ... skipped 'soundfile/onnxruntime not installed'
+test_fp32_fixture_trace (test_stream.StreamTest.test_fp32_fixture_trace) ... skipped 'soundfile/onnxruntime not installed'
+test_full_causal_vs_streamed (test_stream.StreamTest.test_full_causal_vs_streamed) ... skipped 'soundfile/onnxruntime not installed'
+test_hop_contract (test_stream.StreamTest.test_hop_contract) ... skipped 'soundfile/onnxruntime not installed'
+test_latency_320 (test_stream.StreamTest.test_latency_320) ... skipped 'soundfile/onnxruntime not installed'
+test_reset_no_history (test_stream.StreamTest.test_reset_no_history) ... skipped 'soundfile/onnxruntime not installed'
+test_wola_identity (test_stream.StreamTest.test_wola_identity) ... skipped 'soundfile/onnxruntime not installed'
+
+----------------------------------------------------------------------
+Ran 106 tests in 17.438s
+
+OK (skipped=40)
