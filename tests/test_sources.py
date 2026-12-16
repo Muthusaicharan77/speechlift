@@ -145,8 +145,9 @@ class DnrGroupingTests(unittest.TestCase):
             out = Path(tmp) / "data"
             report = data.prepare(source, out, counts={"train": 2, "dev": 1, "test": 2}, source_name="dnr-v2")
             self.assertEqual(report["rows"], {"train": 4, "dev": 3, "test": 6})
-            self.assertEqual(report["stats"]["test"]["seen"], 3)
             rows = [json.loads(line) for line in (out / "manifest.jsonl").read_text().splitlines()]
+            best = sorted(("1", "2", "3"), key=lambda t: data.crop_rank_key("test", t, None))[:2]
+            self.assertEqual({r["group"] for r in rows if r["split"] == "test"}, {f"dnr-tt-{t}" for t in best})
             self.assertEqual({r["group"] for r in rows if r["split"] == "dev"}, {"dnr-cv-1"})
             self.assertTrue(all(r["licence"] == "CC BY 4.0" for r in rows))
             self.assertEqual(sorted(os.listdir(tmp)), ["data"])
@@ -332,3 +333,64 @@ class StemMixTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RobustnessTests(unittest.TestCase):
+    """Review fixes before the real Kaggle run."""
+
+    def test_html_error_page_is_transport_error(self):
+        page = b"<html><body>503 Service Unavailable</body></html>" * 20
+        with self.assertRaises(sources.TransportError):
+            list(data.stream_tar_parts(["mem://0"], [None], opener=lambda url: io.BytesIO(page)))
+
+    def test_corrupt_gzip_in_unverified_part_is_transport_error(self):
+        import gzip
+        import hashlib
+        blob = gzip.compress(b"\0" * 4096 + b"x" * 100000)
+        good, bad = blob[:200], b"garbage" * 1_000_000  # second part: an error page served with HTTP 200
+        store = {"mem://0": good, "mem://1": bad}
+        md5s = [hashlib.md5(good).hexdigest(), hashlib.md5(blob[200:]).hexdigest()]
+        with self.assertRaises(sources.TransportError):
+            list(data.stream_tar_parts(list(store), md5s, opener=lambda url: io.BytesIO(store[url])))
+
+    def test_grouper_releases_without_optional_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            g = sources.StemGrouper(spool_dir=Path(tmp) / "spool", mem_tracks=1)
+            done = []
+            for tid in ("1", "2", "3", "4"):
+                for f in ("speech.wav", "music.wav", "sfx.wav"):
+                    done += g.add(("tr", tid), f, b"x" * 10)
+            self.assertEqual([k for k, _ in done], [("tr", "1"), ("tr", "2"), ("tr", "3")])
+            done += g.finish()
+            self.assertEqual([k for k, _ in done][-1], ("tr", "4"))
+            self.assertEqual(g.spooled_peak, 0)
+            # late annots.csv for a released track is ignored; a late stem is a duplicate
+            g = sources.StemGrouper(spool_dir=Path(tmp) / "spool", mem_tracks=1)
+            for f in ("speech.wav", "music.wav", "sfx.wav"):
+                g.add(("tr", "1"), f, b"x")
+            self.assertEqual(len(g.add(("tr", "2"), "speech.wav", b"x")), 1)
+            self.assertEqual(g.add(("tr", "1"), "annots.csv", b"a"), [])
+            with self.assertRaises(data.IngestError):
+                g.add(("tr", "1"), "music.wav", b"x")
+
+    def test_zip_member_errors_become_ingest_errors(self):
+        buf = io.BytesIO()
+        payload = wav_bytes(noise(16000, 0.1, 1))
+        with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_STORED) as zf:
+            zf.writestr("fma_small/000/000002.mp3", payload)
+        raw = bytearray(buf.getvalue())
+        i = raw.find(payload[100:120])
+        raw[i:i + 20] = b"\xff" * 20  # corrupt the stored data: CRC check fails on read
+        with zipfile.ZipFile(io.BytesIO(bytes(raw))) as zf:
+            with self.assertRaises(data.IngestError):
+                sources.zip_member_16k(zf, "fma_small/000/000002.mp3")
+            with self.assertRaises(data.IngestError):
+                sources.zip_member_16k(zf, "missing.mp3")
+            music = [{"id": "2", "group": "fma-2", "path": "p", "licence": "CC0",
+                      "audio": lambda: sources.zip_member_16k(zf, "fma_small/000/000002.mp3")},
+                     {"id": "3", "group": "fma-3", "path": "q", "licence": "CC0",
+                      "audio": noise(16000 * 30, 0.1, 3)}]
+            utts = [{"id": f"u{i}", "audio": noise(CLIP, 0.05, i), "path": "u"} for i in range(4)]
+            fx = [{"id": "e", "audio": noise(CLIP, 0.1, 9), "path": "e", "licence": "CC0"}]
+            tracks = sources.stem_mix_tracks("train", music, utts, fx, n_tracks=1)
+            self.assertEqual([t.id for t in tracks], ["3"])

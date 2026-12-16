@@ -265,6 +265,10 @@ def stream_tar_parts(urls: list[str], md5s: list[str | None], *, want=None, open
     """
     chain = _PartChain(urls, md5s, opener, monitor, sizes)
     buffered = io.BufferedReader(chain, 1 << 20)
+    magic = buffered.peek(2)[:2]
+    if magic != b"\x1f\x8b":
+        chain.close()
+        raise TransportError(f"{urls[0]}: not gzip data (starts with {magic!r}); an error page served as the part?")
     gz = gzip.GzipFile(fileobj=buffered, mode="rb")
     seen = set()
     try:
@@ -291,6 +295,9 @@ def stream_tar_parts(urls: list[str], md5s: list[str | None], *, want=None, open
         while buffered.read(1 << 20):  # reach the end of the last part: its MD5 is checked there
             pass
     except (tarfile.TarError, EOFError, gzip.BadGzipFile, zlib.error) as exc:
+        if chain.i < len(chain.urls):
+            # the part being read has not passed its MD5 check yet: treat as a transport fault
+            raise TransportError(f"corrupt stream in unverified part {chain.urls[chain.i]}: {exc}") from exc
         raise IngestError(f"corrupt archive stream: {exc}") from exc
     finally:
         chain.close()
@@ -327,8 +334,9 @@ def write_packs_atomic(out: Path, packs: dict[str, dict[str, np.ndarray]], manif
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.parent / f"{out.name}.tmp-{os.getpid()}"
-    if tmp.exists():
-        shutil.rmtree(tmp)
+    for stale in [*out.parent.glob(f"{out.name}.tmp-*"), *out.parent.glob(f"{out.name}.old-*")]:
+        log(f"removing stale {stale}")
+        shutil.rmtree(stale) if stale.is_dir() else stale.unlink()
     tmp.mkdir()
     try:
         for name, arrays in packs.items():
@@ -440,7 +448,11 @@ def prepare(tracks, out: Path, *, counts: dict | None = None, clips_per_track: d
         if not selectors[track.split].would_accept(key, track.id):
             continue
         st["decoded"] += 1
-        stems = {k: resample_to_16k(v, track.sr) for k, v in track.load().items()}
+        raw = track.load()
+        lengths = {k: len(v) for k, v in raw.items()}
+        if len(set(lengths.values())) > 1:
+            raise IngestError(f"track {track.split}/{track.id}: stem lengths differ {lengths}")
+        stems = {k: resample_to_16k(v, track.sr) for k, v in raw.items()}
         track.stems = None  # free the full-rate audio
         if "speech" not in stems or len(stems) < 2:
             raise IngestError(f"track {track.id}: needs speech and at least one background stem")

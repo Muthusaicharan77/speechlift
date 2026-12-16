@@ -107,8 +107,13 @@ a decision.
 - Only regular files are accepted (directory entries are skipped; links and devices fail the run).
   A duplicate member name, a duplicate stem for a track, a track missing a stem or invalid audio
   fails the run.
-- Members are grouped by official split and track ID. If stems of different tracks interleave,
-  the older open tracks are spooled to scratch disk, with a 10 GiB ceiling.
+- Members are grouped by official split and track ID. A track is passed on once its three stems
+  are in and a member of another track arrives; `annots.csv` is attached only if it came first. If
+  stems of different tracks interleave, the older open tracks are spooled to scratch disk, with a
+  10 GiB ceiling.
+- Data that is not gzip, or that fails to decode inside a part whose MD5 has not been verified yet
+  (for example an error page served with HTTP 200), counts as a transport fault, so the mirror retry
+  applies.
 - Throughput is logged every GiB. After the first 2 GiB the run projects the full transfer; if that
   exceeds 8 h, or if the spool ceiling is reached, the primary attempt stops and the transport is
   retried once from the mirror within what is left of the same 8 h budget.

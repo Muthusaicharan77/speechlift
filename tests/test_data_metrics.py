@@ -273,6 +273,23 @@ class PrepareTests(unittest.TestCase):
             self.assertEqual(_snapshot(out), before)
             self.assertEqual(sorted(os.listdir(tmp)), ["data"])
 
+    def test_unequal_stem_lengths(self):
+        track = synthetic_track("009", "train", 5)
+        track.stems["music"] = track.stems["music"][:-160]
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(data.IngestError, "009.*length"):
+                data.prepare([track], Path(tmp) / "data", counts={"train": 1}, source_name="s")
+
+    def test_stale_temp_siblings_removed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "data"
+            (Path(tmp) / "data.tmp-999999").mkdir()
+            (Path(tmp) / "data.tmp-999999" / "train.npz").write_bytes(b"partial")
+            (Path(tmp) / "data.old-999998").mkdir()
+            (Path(tmp) / "other.tmp-1").mkdir()
+            data.write_packs_atomic(out, {}, [])
+            self.assertEqual(sorted(os.listdir(tmp)), ["data", "other.tmp-1"])
+
     def test_write_packs_atomic_replaces(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "data"

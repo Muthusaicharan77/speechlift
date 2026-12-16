@@ -14,6 +14,7 @@ import shutil
 import tempfile
 import time
 import zipfile
+import zlib
 from collections import OrderedDict
 from pathlib import Path
 
@@ -167,6 +168,15 @@ def decode_16k(name, payload):
     return resample_to_16k(x, sr)
 
 
+def zip_member_16k(zf: zipfile.ZipFile, name: str) -> np.ndarray:
+    """Read and decode one zip member; any read or decode failure becomes IngestError."""
+    try:
+        payload = zf.read(name)
+    except (zipfile.BadZipFile, zlib.error, KeyError, OSError, EOFError, NotImplementedError) as exc:
+        raise IngestError(f"{name}: unreadable zip member ({exc!r})") from exc
+    return decode_16k(name, payload)
+
+
 # ---------------------------------------------------------------- DnR v2
 
 def parse_dnr_member(name: str):
@@ -189,6 +199,7 @@ class StemGrouper:
         self.spool_dir, self.cap, self.mem_tracks, self.want = Path(spool_dir), cap_bytes, mem_tracks, want
         self.required, self.optional = required, optional
         self.pending: OrderedDict = OrderedDict()
+        self.released: set = set()
         self.spooled_bytes = self.spooled_peak = 0
 
     def _spool_path(self, key, fname):
@@ -212,6 +223,7 @@ class StemGrouper:
 
     def _release(self, key):
         entry = self.pending.pop(key)
+        self.released.add(key)
         files = {}
         for fname, payload in entry["files"].items():
             if isinstance(payload, Path):
@@ -222,11 +234,22 @@ class StemGrouper:
                 files[fname] = payload
         return files
 
+    def _ready(self, key):
+        return all(f in self.pending[key]["files"] for f in self.required)
+
     def add(self, key, fname, payload: bytes):
+        """Returns finished tracks. A track is released when all its stems and optional files are
+        in, or when it has its required stems and a member of another track arrives (optional
+        files are attached only if they came before that)."""
+        if key in self.released:
+            if fname in self.optional:
+                return []  # late optional file of a released track
+            raise IngestError(f"stem {fname} for track {key} arrived after the track was complete")
         if self.want is not None and not self.want(*key):
             if key in self.pending:
                 self._release(key)
             return []
+        done = [(k, self._release(k)) for k in list(self.pending) if k != key and self._ready(k)]
         entry = self.pending.get(key)
         if entry is None:
             entry = self.pending[key] = {"files": {}, "spooled": False}
@@ -234,11 +257,11 @@ class StemGrouper:
             raise IngestError(f"duplicate stem {fname} for track {key}")
         entry["files"][fname] = self._write(key, fname, payload) if entry["spooled"] else payload
         if all(f in entry["files"] for f in self.required + self.optional):
-            return [(key, self._release(key))]
+            return done + [(key, self._release(key))]
         in_memory = [k for k, e in self.pending.items() if not e["spooled"]]
         for k in in_memory[:max(0, len(in_memory) - self.mem_tracks)]:
             self._spool(k, self.pending[k])
-        return []
+        return done
 
     def is_open(self, key):
         return key in self.pending
@@ -312,8 +335,23 @@ def dnr_track_source(urls, md5s, *, opener=None, spool_dir: Path, cap_bytes=SPOO
     return source
 
 
+def _scratch(scratch):
+    """(path, created_here): a default scratch dir is removed when the run ends."""
+    if scratch:
+        return Path(scratch), False
+    return Path(tempfile.mkdtemp(prefix="speechlift-prep-")), True
+
+
 def run_dnr(out, scratch=None, budget_s=BUDGET_S):
-    scratch = Path(scratch) if scratch else Path(tempfile.mkdtemp(prefix="speechlift-prep-"))
+    scratch, owned = _scratch(scratch)
+    try:
+        return _run_dnr(out, scratch, budget_s)
+    finally:
+        if owned:
+            shutil.rmtree(scratch, ignore_errors=True)
+
+
+def _run_dnr(out, scratch, budget_s):
     collected = collect_challenge(scratch)
 
     def attempt(base, budget):
@@ -393,7 +431,7 @@ def vocalset_singing(scratch: Path, opener=None):
             members = vocalset_members(zf)
             log(f"VocalSet: {len(members)} excerpt files from {len({s for s, _ in members})} singers")
             for singer, name in members:
-                yield singer, name, decode_16k(name, zf.read(name)), {"licence": "CC BY 4.0",
+                yield singer, name, zip_member_16k(zf, name), {"licence": "CC BY 4.0",
                                                                       "source": "VocalSet 1.1"}
     finally:
         path.unlink(missing_ok=True)
@@ -589,7 +627,15 @@ def _zip_find(zf, suffix):
 def run_stem_mix(out, scratch=None):
     if "MP3" not in sf.available_formats():
         raise IngestError(f"libsndfile {sf.__libsndfile_version__} cannot decode MP3")
-    scratch = Path(scratch) if scratch else Path(tempfile.mkdtemp(prefix="speechlift-prep-"))
+    scratch, owned = _scratch(scratch)
+    try:
+        return _run_stem_mix(out, scratch)
+    finally:
+        if owned:
+            shutil.rmtree(scratch, ignore_errors=True)
+
+
+def _run_stem_mix(out, scratch):
     collected = collect_challenge(scratch)
     meta_zip, small_zip, esc_zip = scratch / "fma_metadata.zip", scratch / "fma_small.zip", scratch / "esc50.zip"
     download(FMA_METADATA_URL, meta_zip, "sha1", FMA_METADATA_SHA1)
@@ -615,7 +661,7 @@ def run_stem_mix(out, scratch=None):
         audio_dir = _zip_find(ez, "/meta/esc50.csv").rsplit("/meta/", 1)[0] + "/audio/"
         for c in clips:
             name = audio_dir + c["filename"]
-            c["audio"] = decode_16k(name, ez.read(name))
+            c["audio"] = zip_member_16k(ez, name)
             c["path"] = f"ESC-50@{ESC_REV}/audio/{c['filename']}"
     esc_zip.unlink()
     download(FMA_SMALL_URL, small_zip, "sha1", FMA_SMALL_SHA1)
@@ -625,7 +671,7 @@ def run_stem_mix(out, scratch=None):
         for split, n in STEM_MIX_TRACKS.items():
             music = [{"id": tid, "group": f"fma-{tid}", "artist": artist, "path": fma_member(tid),
                       "licence": licence_of[tid],
-                      "audio": (lambda name=fma_member(tid): decode_16k(name, zf.read(name)))}
+                      "audio": (lambda name=fma_member(tid): zip_member_16k(zf, name))}
                      for tid, (s, artist) in eligible.items() if s == split]
             utts = _best_utterances(LIBRISPEECH_SPLITS[split], split, 4 * n)
             fx = [c for c in clips if c["split"] == split]
