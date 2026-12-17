@@ -11,6 +11,7 @@ import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
@@ -441,6 +442,41 @@ class QATTest(unittest.TestCase):
             self.assertLessEqual(float((np.abs(got - ref) > 1e-6).mean()), 1e-3, f"seed {seed}")
         self.assertGreaterEqual(strict, 6)
         self.assertTrue(search.executes(path)[0])
+
+    def test_qat_parity_decision(self):
+        from speechlift import export
+        cap, flips = export.QAT_FALLBACK_MAX_WAVE, export.QAT_MAX_FLIP_FRACTION
+        self.assertEqual((export.QAT_TOLERANCE, flips, cap), (2e-5, 1e-3, 2e-3))
+        passing = {"strict": (6, 2e-5, 0.5), "fallback": (6, 1e-4, 1e-4), "fallback at both limits": (6, cap, flips)}
+        for name, case in passing.items():
+            with self.subTest(name):
+                self.assertEqual(export.qat_parity_failures(*case), [])
+        failing = {"few flips, error over the cap": ((6, 2.1e-3, 1e-5), ["waveform"]),
+                   "many flips, error under the cap": ((6, 1e-4, 1.1e-3), ["flip fraction"]),
+                   "both": ((6, 1e-2, 1e-2), ["waveform", "flip fraction"]),
+                   "a Conv without QDQ": ((5, 0.0, 0.0), ["5/6 Convs"]),
+                   "nonfinite error": ((6, float("nan"), 0.0), ["waveform"])}
+        for name, (case, words) in failing.items():
+            with self.subTest(name):
+                why = export.qat_parity_failures(*case)
+                self.assertEqual(len(why), len(words), why)
+                for reason, word in zip(why, words):
+                    self.assertIn(word, reason)
+
+    def test_qat_export_names_failed_condition(self):
+        from speechlift import export, models
+        net = models.fake_quantize(export.fixture_net(), fixture_cal(self.tmp))
+        state = {"run_id": "r", "next_step": 1, "_run_steps": 1, "_path": "p", "qat_cal_sha256": "0"}
+        err = io.StringIO()
+        with (mock.patch.object(export, "find_best", return_value={12: state}),
+              mock.patch.object(export, "_net_from", return_value=net),
+              mock.patch.object(export, "QAT_TOLERANCE", -1.0),
+              mock.patch.object(export, "QAT_FALLBACK_MAX_WAVE", -1.0),
+              contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err)):
+            code = export.main(["--checkpoints", str(self.tmp), "--out", str(self.tmp / "x"), "--mode", "qat"])
+        self.assertEqual(code, 1)
+        self.assertIn("causal12-qat: waveform error", err.getvalue())
+        self.assertNotIn("flip fraction", err.getvalue())
 
     def test_train_qat_mode_and_export(self):
         from speechlift import export, train

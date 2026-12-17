@@ -26,12 +26,13 @@ QuantizeLinear/DequantizeLinear pair. Its check: all six Convs take dequantized 
 and over a seeded 1 s signal the waveform after the inverse STFT of ORT's masks (QDQ reference
 execution, graph optimizations off) is within 2e-5 of the fake-quant Torch step output, or else
 the only differences are isolated rounding-boundary flips: at most 0.1 % of mask values differ by
-more than 1e-6 (Torch fake quantization multiplies by 1/scale, ORT divides, and the two float
-Convs sum in different orders, so a value lying on a rounding boundary can land one step apart;
-"strict_parity" and "mask_flip_fraction" record which case held). The
-deployment session (all optimizations, fused int8 kernels where ORT finds them) is also run and
-its max mask deviation recorded in models.json ("parity"), not gated: fused integer kernels
-requantize differently and may move a value by one quantization step.
+more than 1e-6 and the waveform error stays within 2e-3. (Torch fake quantization multiplies by
+1/scale, ORT divides, and the two float Convs sum in different orders, so a value lying on a
+rounding boundary can land one step apart.) models.json ("parity") records which case held
+("strict_parity", "mask_flip_fraction") and every condition that did not ("failures"); any failure
+is printed and the command exits nonzero. The deployment session (all optimizations, fused int8
+kernels where ORT finds them) is also run and its max mask deviation recorded, not gated: fused
+integer kernels requantize differently and may move a value by one quantization step.
 """
 
 import argparse
@@ -57,6 +58,7 @@ TRACE_HOPS, TRACE_SEED = 100, 362
 TOLERANCE = 1e-5
 QAT_TOLERANCE = 2e-5
 QAT_FLIP_ATOL, QAT_MAX_FLIP_FRACTION = 1e-6, 1e-3
+QAT_FALLBACK_MAX_WAVE = 2e-3  # waveform error cap when only the flip-fraction fallback holds
 QAT_PARITY_SECONDS, QAT_PARITY_SEED = 1, 362
 STAMP_RE = re.compile(r"-(\d{8}T\d{6}Z)$")
 
@@ -159,6 +161,21 @@ def parity_signal(seconds=QAT_PARITY_SECONDS, seed=QAT_PARITY_SEED) -> np.ndarra
     return (0.3 * np.sin(2 * np.pi * 220 * t) + 0.05 * rng.standard_normal(len(t))).astype(np.float32)
 
 
+def qat_parity_failures(n_convs: int, wave: float, flip_fraction: float) -> list[str]:
+    """Why a QAT export fails its check ([] = it passes): QDQ on all six Convs, and waveform error
+    within QAT_TOLERANCE, or else few flips and an error within QAT_FALLBACK_MAX_WAVE."""
+    why = []
+    if n_convs != len(ROLES):
+        why.append(f"only {n_convs}/{len(ROLES)} Convs take dequantized input and weight")
+    if not wave <= QAT_TOLERANCE:
+        if not wave <= QAT_FALLBACK_MAX_WAVE:
+            why.append(f"waveform error {wave:.3g} is over the fallback cap {QAT_FALLBACK_MAX_WAVE:g}")
+        if not flip_fraction <= QAT_MAX_FLIP_FRACTION:
+            why.append(f"waveform error {wave:.3g} is over {QAT_TOLERANCE:g} and the mask flip fraction "
+                       f"{flip_fraction:.3g} is over {QAT_MAX_FLIP_FRACTION:g}")
+    return why
+
+
 def validate_qat(net: models.MaskNet, path) -> dict:
     """QAT export check: QDQ around all six Convs and waveform parity (see module docstring)."""
     import onnx
@@ -175,11 +192,11 @@ def validate_qat(net: models.MaskNet, path) -> dict:
     wave = float(np.abs(dsp.istft(X * got.T, len(x)) - dsp.istft(X * ref.T, len(x))).max())
     diff = np.abs(got - ref)
     frac = float((diff > QAT_FLIP_ATOL).mean())
-    strict = wave <= QAT_TOLERANCE
-    return {"qdq_convs": len(convs), "waveform_max_abs_reference": wave, "strict_parity": strict,
+    failures = qat_parity_failures(len(convs), wave, frac)
+    return {"qdq_convs": len(convs), "waveform_max_abs_reference": wave, "strict_parity": wave <= QAT_TOLERANCE,
             "mask_max_abs_reference": float(diff.max()), "mask_flip_fraction": frac,
             "mask_max_abs_deployment": float(np.abs(dep - ref).max()),
-            "ok": len(convs) == 6 and (strict or frac <= QAT_MAX_FLIP_FRACTION)}
+            "ok": not failures, "failures": failures}
 
 
 def _entry(model_id: str, path: Path, width: int) -> dict:
@@ -291,32 +308,32 @@ def main(argv=None) -> int:
             for w, s in best.items()]
     jobs.append((FIXTURE_ID, args.out / f"{FIXTURE_ID}-fp32.onnx", fixture_net(), "untrained, seed 362",
                  {"fixture": True}))
-    entries, failed = [], False
+    entries, failures = [], []
     for model_id, path, net, source, extra in jobs:
         export_step(net, path)
         if extra.get("qat"):
             parity = validate_qat(net, path)
-            ok = parity["ok"]
+            why = parity["failures"]
             extra = {**extra, "parity": parity}
             note = (f"{parity['qdq_convs']}/6 Convs QDQ, waveform max |ORT - Torch| "
-                    f"{parity['waveform_max_abs_reference']:.3g} (QDQ reference, limit {QAT_TOLERANCE:g}; "
-                    f"mask flip fraction {parity['mask_flip_fraction']:.2g}), "
+                    f"{parity['waveform_max_abs_reference']:.3g} (QDQ reference, limit {QAT_TOLERANCE:g} "
+                    f"or {QAT_FALLBACK_MAX_WAVE:g} with few flips; mask flip fraction {parity['mask_flip_fraction']:.2g}), "
                     f"deployment mask max {parity['mask_max_abs_deployment']:.3g}")
         else:
             diff = validate(net, path)
-            ok = diff <= TOLERANCE
+            why = [] if diff <= TOLERANCE else [f"max |ORT - Torch| {diff:.3g} is over {TOLERANCE:g}"]
             note = f"max |ORT - Torch| {diff:.3g} over {TRACE_HOPS} hops"
-        failed |= not ok
+        failures += [f"{model_id}: {w}" for w in why]
         entry = {**_entry(model_id, path, net.width), **extra}
         entries.append(entry)
-        print(f"{'ok' if ok else 'DIVERGED'} {path} from {source}: {note}, sha256 {entry['sha256']}", flush=True)
+        print(f"{'DIVERGED' if why else 'ok'} {path} from {source}: {note}, sha256 {entry['sha256']}", flush=True)
     missing = [{"id": f"causal{w}{suffix}", "run_steps": short.get(w)} for w in WIDTHS if w not in best]
     manifest = {"version": 1, "models": entries, "missing": missing}
     (args.out / "models.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(f"models.json {args.out / 'models.json'}; missing: "
           f"{', '.join(m['id'] for m in missing) or 'none'}")
-    if failed:
-        print(f"error: a graph diverged from Torch by more than {TOLERANCE}", file=sys.stderr)
+    if failures:
+        print("error: export check failed\n  " + "\n  ".join(failures), file=sys.stderr)
         return 1
     return 0
 
