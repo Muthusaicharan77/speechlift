@@ -17,4 +17,15 @@
 - Pack sizes: dev.npz 147,499,596 bytes; manifest.jsonl 19.54 MB.
 - dev.npz SHA256 `028d5f3a995767bcbe211f8049498a1833bb5f0bb294853d5262d459b70af8bd` (downloaded to the
   Pi as `artifacts/data/dev.npz`, not in Git). Test and challenge packs stay on Kaggle until the freeze.
-- manifest.jsonl SHA256: recorded in every training checkpoint (not downloaded to the Pi yet).
+- The packs were copied unchanged from Version 2 into a clean output by the private notebook
+  `speechlift-packs` Version 4 (`notebooks/data_copy.ipynb`, 2026-12-17), because a saved run mounts only
+  the newest output of an attached notebook. SHA256 and bytes of every file:
+
+| file | bytes | SHA256 |
+|---|---|---|
+| train.npz | 786,623,436 | `4444441a7388ecadd600afea7968817a1d4d3fb3299d4588fd079da3e7c666b1` |
+| dev.npz | 147,499,596 | `028d5f3a995767bcbe211f8049498a1833bb5f0bb294853d5262d459b70af8bd` |
+| test.npz | 294,998,220 | `36c7baffcf041bb36be810e49c0d9e5f1da83e2bb29e9d2104cdd1a09bcd693a` |
+| challenge.npz | 159,796,208 | `f42cdec4298a9e065f24a7a9b44fce11b24600c7ee727424deaa336c091696f9` |
+| manifest.jsonl | 19,544,217 | `ccf484ae82c81325db1cf206a15902a620a8879375143884f779b7977be6462c` |
+| report.json | 1,904 | `c4a4a45bae6497f10109a7e0b558ff0f287525658e998d5477e04daed1cc0f5b` |
