@@ -236,6 +236,12 @@ class BenchTest(unittest.TestCase):
         self.assertEqual(res["kernels"]["int8_conv_kernels"], 0)
         self.assertEqual(res["rt_pass"], all(r < 1 for r in res["rtfs"]) and res["p99"] < 10)
 
+    def test_peak_rss_excludes_the_parent(self):
+        ballast = np.ones(50_000_000)  # 400 MB resident in this process, as with a loaded dev pack
+        res = search.bench(FIXTURE, np.zeros(1600, np.float32), reps=1, warmup=1, profile_hops=1)
+        self.assertGreater(res["peak_rss"], 10 << 20)
+        self.assertLess(res["peak_rss"], ballast.nbytes)
+
     def test_rt_pass_and_conditions(self):
         from speechlift import bench
         self.assertTrue(bench.rt_pass([0.2, 0.3, 0.9], 9.9))

@@ -7,7 +7,7 @@
 - per repetition: reset, 100 warm-up hops, reset, then every `push` and the flush of the whole
   input is timed (FFT/DSP, graph run and output copies included, no WAV I/O);
 - RTF = wall time of a repetition / input duration; hop times pooled over all repetitions give
-  p50/p95/p99 in ms; peak RSS from getrusage in that process; model bytes;
+  p50/p95/p99 in ms; peak RSS of that process (VmHWM, see peak_rss_bytes); model bytes;
 - CPU governor and temperature are read before and after, core load from /proc/stat over the
   timed repetitions minus this process's own CPU time (background load on the pinned core),
   throttling from `vcgencmd get_throttled` (current-state bits) or, without vcgencmd, temp >= 80 C.
@@ -93,6 +93,15 @@ def _self_cpu_s() -> float:
     return t.user + t.system
 
 
+def peak_rss_bytes() -> int:
+    """Peak resident memory of this program. getrusage's ru_maxrss survives exec, so in a pinned child it
+    would report the parent's memory (a loaded dev pack) when that is larger; VmHWM starts at exec."""
+    for line in Path("/proc/self/status").read_text().splitlines():
+        if line.startswith("VmHWM:"):
+            return int(line.split()[1]) * 1024
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024
+
+
 def rt_pass(rtfs, p99_ms) -> bool:
     return bool(rtfs) and all(r < RT_MAX_RTF for r in rtfs) and p99_ms < RT_MAX_P99_MS
 
@@ -144,7 +153,7 @@ def run_timing(model, x: np.ndarray, reps=REPS, warmup=WARMUP_HOPS) -> dict:
             "p50": float(np.percentile(ms, 50)), "p95": float(np.percentile(ms, 95)), "p99": p99,
             "hops_per_rep": int(len(hops) + 1), "input_s": len(x) / stream.SR, "reps": reps, "warmup_hops": warmup,
             "bytes": Path(model).stat().st_size,
-            "peak_rss": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024,
+            "peak_rss": peak_rss_bytes(),
             "governor": gov, "temp_c": max(temps) if temps else None, "temp_c_before": t_before,
             "temp_c_after": t_after, "throttled_bits": max(thr) if thr else None,
             "throttle_source": "vcgencmd" if thr else "temperature",
