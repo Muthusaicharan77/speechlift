@@ -70,12 +70,12 @@ def write(tracks, out: Path, *, report: dict | None = None) -> dict:
 
 
 def load(path: Path) -> dict:
-    """The pack as arrays in memory: d, b int16 [N, 64000] and their scales."""
+    """Scales and rows in memory, d and b int16 [N, 64000] memory-mapped (processes share one copy)."""
     path = Path(path)
     with np.load(path / "rows.npz") as z:
         rows = {k: z[k] for k in z.files}
     for k in ("d", "b"):
-        rows[k] = np.fromfile(path / f"{k}.i16", dtype="<i2").reshape(-1, CLIP)
+        rows[k] = np.memmap(path / f"{k}.i16", dtype="<i2", mode="r").reshape(-1, CLIP)
         if len(rows[k]) != len(rows["start"]):
             raise ValueError(f"{path / k}.i16 has {len(rows[k])} rows, rows.npz {len(rows['start'])}")
     return rows
