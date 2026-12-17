@@ -5,7 +5,9 @@ set -eu
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -f "$tmp"/*; rmdir "$tmp"' EXIT
-play() { echo "$1"; sleep 1; aplay -q "$2"; sleep 1; }
+# PipeWire plays on the desktop's selected output (e.g. a Bluetooth speaker); plain ALSA may pick HDMI.
+if command -v pw-play >/dev/null; then player="pw-play"; else player="aplay -q"; fi
+play() { echo "$1"; sleep 1; $player "$2"; sleep 1; }
 run() { echo; echo "\$ $*"; "$@"; }
 
 echo "SpeechLift: dialogue volume control on a Raspberry Pi 5 (simulated soundtrack mix, 16 kHz mono)"
