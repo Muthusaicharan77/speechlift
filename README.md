@@ -30,7 +30,9 @@ for a gain `g` between −12 and +12 dB. At 0 dB the output is exactly the input
 - **Singing test:** VocalSet 1.1, CC BY 4.0.
 - Sources, hashes, selection rules and mixture reconstruction: [docs/data.md](docs/data.md). No dataset is
   included here, apart from one credited 4 s demo clip ([demo/CREDITS.md](demo/CREDITS.md)).
-- The code is under the [MIT licence](LICENSE).
+- The code and the two model files in `models/` are under the [MIT licence](LICENSE). The models were trained on
+  DnR v2 mixes, which contain LibriSpeech, Free Music Archive and FSD50K audio; some of those source recordings
+  have non-commercial licences.
 
 ## Models
 
@@ -39,9 +41,9 @@ convolutional networks with four residual blocks (dilations 1, 2, 4, 8).
 
 | Model | Looks ahead | Parameters |
 |---|---|---|
-| offline24 | yes, sees the whole clip | 20.9 k |
+| offline24 | yes, about 0.16 s | 20.9 k |
 | causal12 / causal24 / causal36 | no | 5.3 k / 20.9 k / 46.9 k |
-| Conv-TasNet (compact, trained from scratch) | yes | see `speechlift/models.py` |
+| Conv-TasNet (compact, trained from scratch) | yes | 335 k |
 
 Each model was trained for 12,000 steps with the same data and seed on one Kaggle T4. The causal models are
 exported as a single-hop ONNX graph that carries its own history, so files are processed hop by hop with 20 ms
@@ -63,7 +65,7 @@ The choice was frozen with the hashes of every artifact before any test result w
 | **causal36 INT8 (selected)** | 5.18 [4.79, 5.57] | 6.55 [6.25, 6.86] | 6.39 / 5.60 / 3.53 |
 | causal12 INT8, QAT | 4.37 [4.00, 4.75] | 5.88 [5.61, 6.17] | 5.27 / 4.91 / 2.93 |
 
-SI-SDRi is the improvement over the unprocessed mix; higher is better. Intervals come from a bootstrap over the
+n = 576 mixes per row, none excluded. SI-SDRi is the improvement over the unprocessed mix; higher is better. Intervals come from a bootstrap over the
 192 test tracks.
 
 - **8-bit against float, same model:** +0.02 dB, 95 % CI [0.01, 0.04]. The difference is too small to matter.
@@ -81,10 +83,15 @@ SI-SDR improvement in one-second windows, split at the median dialogue level of 
 | offline24, offline | 0.43 [-1.21, 2.01] | 3.22 [2.33, 4.02] |
 | causal36 FP32 | -0.27 [-1.91, 1.33] | 2.66 [1.79, 3.43] |
 | **causal36 INT8 (selected)** | -0.31 [-1.93, 1.31] | 2.68 [1.80, 3.46] |
+| causal24 FP32 | -1.10 [-2.75, 0.52] | 2.17 [1.21, 2.97] |
+| causal12 FP32 | -1.33 [-2.97, 0.23] | 2.03 [1.07, 2.82] |
+| causal12 INT8, QAT | -1.23 [-2.86, 0.33] | 2.04 [1.08, 2.83] |
 
-**The mask models help with loud dialogue and not measurably with quiet dialogue.** For all of them the interval
-in quiet windows includes zero, and the causal means are slightly below it. Only Conv-TasNet improves quiet
-windows. This is the most important weakness for a real listener.
+**The mask models help with loud dialogue and not with quiet dialogue.** All of them have an interval in quiet
+windows that includes zero, and every causal mean is negative. When the dialogue is mixed 6 dB above the
+background, the two smaller causal models make quiet dialogue measurably worse (causal24:
+-2.04 dB [-3.92, -0.25]). Only Conv-TasNet improves quiet windows. This is the most important
+weakness for a real listener.
 
 ### Languages and singing
 
@@ -128,7 +135,7 @@ All tables: [results/](results/README.md). Run records with versions, inputs and
 On a Raspberry Pi 5 with 64-bit Debian 13:
 
 ```sh
-sudo apt-get install g++ cmake libfftw3-dev libsndfile1-dev python3-venv
+sudo apt-get install g++ cmake libfftw3-dev libsndfile1-dev pkg-config python3-venv
 python3 -m venv .venv
 .venv/bin/python -m pip install --only-binary=:all: -r requirements/pi.lock
 
@@ -149,20 +156,19 @@ build/cpp/speechlift_cpp --model models/causal36-int8.onnx --input demo/input.wa
 Input is a mono 16 kHz WAV file. Output is a 32-bit float WAV and is not limited: a large positive gain can
 exceed full scale. `demo/play.sh` plays the original, the separated dialogue and the +6 dB version.
 
-Tests: `.venv/bin/python -m unittest discover -s tests -v`. Docker: `docker build -t speechlift:spec .`
+Tests: `.venv/bin/python -m unittest discover -s tests -v`. Docker (Python runner):
+
+```sh
+docker build -t speechlift:spec .
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/audio" speechlift:spec \
+    --model /audio/models/causal36-int8.onnx --input /audio/demo/input.wav --output /audio/out.wav --gain-db 6
+```
 
 ## Reproduce
 
-Every step, in order, with its run record:
-
-| Step | Where | Command or notebook stage | Record |
-|---|---|---|---|
-| Prepare data | Kaggle CPU | `notebooks/run.ipynb`, `STAGE = "prep"` | [prep](results/runs/prep/RUN.md) |
-| Train five models | Kaggle T4 | `STAGE = "train"` | [train](results/runs/train/RUN.md) |
-| Quantize and search | Pi 5 | `python -m speechlift.search ptq`, then `sweep` | [search](results/runs/search/RUN.md) |
-| QAT trial | Kaggle T4 | `STAGE = "qat"` | [qat](results/runs/qat/RUN.md) |
-| Freeze, time C++ | Pi 5 | `python -m speechlift.search freeze`, then `bench-cpp` | [native](results/runs/native/RUN.md) |
-| Held-out evaluation | Kaggle T4, then Pi 5 | `STAGE = "eval"`, then `python -m speechlift.evaluate report` | [eval](results/runs/eval/RUN.md) |
+[docs/reproduce.md](docs/reproduce.md) lists every step with its full command, inputs and run record. Data
+preparation, training and the Torch evaluation run on Kaggle; quantization, search, timing and the final tables
+run on the Pi. The intermediate files are not public, so a full repeat needs your own Kaggle account.
 
 All GPU sessions together took 1.12 hours. Decisions made along the way: [docs/decisions.md](docs/decisions.md).
 
@@ -172,12 +178,12 @@ All GPU sessions together took 1.12 hours. Decisions made along the way: [docs/d
 - There was no listening or intelligibility study. SI-SDR does not say whether people understand more.
 - The selected model does not improve quiet dialogue on average (see above), and some music and effects come through as dialogue.
 - The models were trained once, with one seed. Differences of a few tenths of a dB between models may not repeat.
-- Timings hold for a quiet Pi. A busy browser tab on another core made every model 20–30 % slower, which the
+- Timings hold for a quiet Pi. A busy browser tab on another core made the models 19–38 % slower, which the
   benchmark's own load check did not notice; those runs were discarded and repeated
   ([details](results/runs/native/RUN.md)).
-- The C++ and Python outputs of the float model agree to 2.4e-7. For the 8-bit model they usually agree as
-  closely, but rounding can flip: 2 of 48 development renders differed by more than 2e-4 (at most 4.8e-4), and
-  8 of 400 synthetic ones (at most 1.0e-3).
+- The C++ and Python outputs of the float model agree to 2.4e-7 on 24 development clips at ±6 dB. The 8-bit
+  outputs usually agree as closely, but rounding can flip: 2 of 48 renders differed by more than 2e-4, at most
+  by 4.8e-4 ([clip list](results/runs/native/parity.csv)). This is not a guaranteed bound.
 
 ## References
 

@@ -11,9 +11,13 @@
 | causal36 FP32 | Python, control run | 0.2062 | 2.53 |
 
 - **Discarded first attempt (13:24–13:36):** another program (a Chromium tab on a different core) slowed
-  every graph by 20–30 %, e.g. causal36 INT8 in Python from 0.120 to 0.156, although the benchmark core itself
+  every graph (C++ FP32 +19 %, C++ INT8 +31 %, QAT graph +38 %; `discarded-*.json`), although the benchmark core itself
   stayed idle and at 2.4 GHz. The likely cause is shared memory bandwidth (not isolated further). The
   benchmark's load check only watches its own core, so it cannot detect this. The sweep (12:57–13:10) ran
-  before that; the control runs at 14:36 reproduce its numbers within 3 %.
+  before that; the control runs at 14:36 reproduce its RTF within 3 % (p99 within about 5 %). The control runs are recorded only
+  in the table above.
 - C++ against Python output on 24 dev clips at ±6 dB (48 renders per graph): FP32 max difference 2.4e-7; INT8
-  median 6e-8, max 4.8e-4, 2 of 48 above 2e-4 (quantization rounding flips, see `docs/decisions.md`).
+  median 6e-8, max 4.8e-4, 2 of 48 above 2e-4 (quantization rounding flips, see `docs/decisions.md`). Repeated
+  on the same clips with `scripts/parity_dev.py`, same numbers; per clip in `parity.csv`.
+- `bench-cpp.json` here is the measured file with the local folder removed from two `model` paths, so its hash
+  differs from the one in `results/hashes.json`.

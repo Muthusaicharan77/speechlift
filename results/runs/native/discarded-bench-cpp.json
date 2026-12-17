@@ -1,0 +1,199 @@
+[
+  {
+    "engine": "C++",
+    "graph_id": "causal36-88888",
+    "graph_sha256": "b4bb0e1ca58c5c4ea9e0c5c43601cf0b6a52b345d0650f9fdde8f69d29f79eea",
+    "rtfs": [
+      0.1233941026,
+      0.11769210199999999,
+      0.11748329413333333
+    ],
+    "rtf": 0.11769210199999999,
+    "p50": 1.1059839999999999,
+    "p95": 1.6642689,
+    "p99": 1.77214868,
+    "hops_per_rep": 3001,
+    "input_s": 30,
+    "reps": 3,
+    "warmup_hops": 100,
+    "bytes": 64648,
+    "peak_rss": 36028416,
+    "governor": "ondemand",
+    "temp_c": 56.75,
+    "temp_c_before": 55.1,
+    "temp_c_after": 56.75,
+    "throttled_bits": 0,
+    "throttle_source": "vcgencmd",
+    "load": 0.00031665116279067356,
+    "cores": [
+      3
+    ],
+    "rt_pass": true,
+    "pinning": "taskset -c 3",
+    "conditions": [],
+    "kernels": {
+      "conv_kernels": {
+        "/blocks.0/conv/Conv_token_5": "QLinearConv",
+        "/blocks.1/conv/Conv_token_9": "QLinearConv",
+        "/blocks.2/conv/Conv_token_13": "QLinearConv",
+        "/blocks.3/conv/Conv_token_17": "QLinearConv",
+        "/inp/Conv_token_1": "QLinearConv",
+        "/out/Conv_token_21": "QLinearConv"
+      },
+      "conv_kernel_types": [
+        "QLinearConv"
+      ],
+      "op_counts": {
+        "Add": 4,
+        "Concat": 4,
+        "DequantizeLinear": 12,
+        "QLinearConv": 6,
+        "QuantizeLinear": 7,
+        "Relu": 4,
+        "Sigmoid": 1,
+        "Slice": 4,
+        "Transpose": 10
+      },
+      "int8_conv_kernels": 6,
+      "float_conv_kernels": 0,
+      "qdq_nodes_run": 19,
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "pinning": "taskset -c 3",
+      "profiled_hops": 200
+    },
+    "attempts": [
+      {
+        "rtfs": [
+          0.1233941026,
+          0.11769210199999999,
+          0.11748329413333333
+        ],
+        "rtf": 0.11769210199999999,
+        "p50": 1.1059839999999999,
+        "p95": 1.6642689,
+        "p99": 1.77214868,
+        "hops_per_rep": 3001,
+        "input_s": 30,
+        "reps": 3,
+        "warmup_hops": 100,
+        "bytes": 64648,
+        "peak_rss": 36028416,
+        "governor": "ondemand",
+        "temp_c": 56.75,
+        "temp_c_before": 55.1,
+        "temp_c_after": 56.75,
+        "throttled_bits": 0,
+        "throttle_source": "vcgencmd",
+        "load": 0.00031665116279067356,
+        "cores": [
+          3
+        ],
+        "rt_pass": true,
+        "pinning": "taskset -c 3",
+        "conditions": []
+      }
+    ],
+    "retried": false,
+    "conditions_ok": true,
+    "model": "artifacts/search/ptq/causal36-s8s8.onnx"
+  },
+  {
+    "engine": "C++",
+    "graph_id": "causal36-fffff",
+    "graph_sha256": "5d1752d5fea4b5bc6b4c71dd07c1b05cb0e703cd1212b21fbb099c95953e5495",
+    "rtfs": [
+      0.21898960683333335,
+      0.21811780003333334,
+      0.2182035317
+    ],
+    "rtf": 0.2182035317,
+    "p50": 2.150023,
+    "p95": 2.714377,
+    "p99": 2.8187223199999996,
+    "hops_per_rep": 3001,
+    "input_s": 30,
+    "reps": 3,
+    "warmup_hops": 100,
+    "bytes": 193033,
+    "peak_rss": 35831808,
+    "governor": "ondemand",
+    "temp_c": 56.75,
+    "temp_c_before": 55.65,
+    "temp_c_after": 56.75,
+    "throttled_bits": 0,
+    "throttle_source": "vcgencmd",
+    "load": 0.0006886629384850845,
+    "cores": [
+      3
+    ],
+    "rt_pass": true,
+    "pinning": "taskset -c 3",
+    "conditions": [],
+    "kernels": {
+      "conv_kernels": {
+        "/blocks.0/conv/Conv": "FusedConv",
+        "/blocks.1/conv/Conv": "FusedConv",
+        "/blocks.2/conv/Conv": "FusedConv",
+        "/blocks.3/conv/Conv": "FusedConv",
+        "/inp/Conv": "Conv",
+        "/out/Conv": "FusedConv"
+      },
+      "conv_kernel_types": [
+        "Conv",
+        "FusedConv"
+      ],
+      "op_counts": {
+        "Add": 4,
+        "Concat": 4,
+        "Conv": 1,
+        "FusedConv": 5,
+        "Slice": 4
+      },
+      "int8_conv_kernels": 0,
+      "float_conv_kernels": 6,
+      "qdq_nodes_run": 0,
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "pinning": "taskset -c 3",
+      "profiled_hops": 200
+    },
+    "attempts": [
+      {
+        "rtfs": [
+          0.21898960683333335,
+          0.21811780003333334,
+          0.2182035317
+        ],
+        "rtf": 0.2182035317,
+        "p50": 2.150023,
+        "p95": 2.714377,
+        "p99": 2.8187223199999996,
+        "hops_per_rep": 3001,
+        "input_s": 30,
+        "reps": 3,
+        "warmup_hops": 100,
+        "bytes": 193033,
+        "peak_rss": 35831808,
+        "governor": "ondemand",
+        "temp_c": 56.75,
+        "temp_c_before": 55.65,
+        "temp_c_after": 56.75,
+        "throttled_bits": 0,
+        "throttle_source": "vcgencmd",
+        "load": 0.0006886629384850845,
+        "cores": [
+          3
+        ],
+        "rt_pass": true,
+        "pinning": "taskset -c 3",
+        "conditions": []
+      }
+    ],
+    "retried": false,
+    "conditions_ok": true,
+    "model": "artifacts/export/causal36-fp32.onnx"
+  }
+]
