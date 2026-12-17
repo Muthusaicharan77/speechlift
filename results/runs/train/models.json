@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "models": [
+    {
+      "id": "causal12",
+      "file": "causal12-fp32.onnx",
+      "width": 12,
+      "sha256": "a1c852d44c6e376437bdbecefa1f7da1ce2642f6333d2e4b021098fbbbb09534",
+      "nodes": {
+        "stem": [
+          "/inp/Conv"
+        ],
+        "block1": [
+          "/blocks.0/conv/Conv"
+        ],
+        "block2": [
+          "/blocks.1/conv/Conv"
+        ],
+        "block3": [
+          "/blocks.2/conv/Conv"
+        ],
+        "block4": [
+          "/blocks.3/conv/Conv"
+        ],
+        "head": [
+          "/out/Conv"
+        ]
+      },
+      "best_step": 11000,
+      "run_steps": 12000
+    },
+    {
+      "id": "causal24",
+      "file": "causal24-fp32.onnx",
+      "width": 24,
+      "sha256": "e5d8de55b7146012666c840cea5f4977fe3826466e5beb847f56e9d37e329af1",
+      "nodes": {
+        "stem": [
+          "/inp/Conv"
+        ],
+        "block1": [
+          "/blocks.0/conv/Conv"
+        ],
+        "block2": [
+          "/blocks.1/conv/Conv"
+        ],
+        "block3": [
+          "/blocks.2/conv/Conv"
+        ],
+        "block4": [
+          "/blocks.3/conv/Conv"
+        ],
+        "head": [
+          "/out/Conv"
+        ]
+      },
+      "best_step": 11000,
+      "run_steps": 12000
+    },
+    {
+      "id": "causal36",
+      "file": "causal36-fp32.onnx",
+      "width": 36,
+      "sha256": "5d1752d5fea4b5bc6b4c71dd07c1b05cb0e703cd1212b21fbb099c95953e5495",
+      "nodes": {
+        "stem": [
+          "/inp/Conv"
+        ],
+        "block1": [
+          "/blocks.0/conv/Conv"
+        ],
+        "block2": [
+          "/blocks.1/conv/Conv"
+        ],
+        "block3": [
+          "/blocks.2/conv/Conv"
+        ],
+        "block4": [
+          "/blocks.3/conv/Conv"
+        ],
+        "head": [
+          "/out/Conv"
+        ]
+      },
+      "best_step": 12000,
+      "run_steps": 12000
+    },
+    {
+      "id": "fixture-causal12",
+      "file": "fixture-causal12-fp32.onnx",
+      "width": 12,
+      "sha256": "71e0098e46baf3015085b509ee6d7d017cc52f41c1a74a3b8f66eb3844a12f1f",
+      "nodes": {
+        "stem": [
+          "/inp/Conv"
+        ],
+        "block1": [
+          "/blocks.0/conv/Conv"
+        ],
+        "block2": [
+          "/blocks.1/conv/Conv"
+        ],
+        "block3": [
+          "/blocks.2/conv/Conv"
+        ],
+        "block4": [
+          "/blocks.3/conv/Conv"
+        ],
+        "head": [
+          "/out/Conv"
+        ]
+      },
+      "fixture": true
+    }
+  ],
+  "missing": []
+}

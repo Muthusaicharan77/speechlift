@@ -32,3 +32,6 @@ no deferral of causal36. The timing excludes checkpoint writes and data copy; th
 | session | version | GPU time |
 |---|---|---|
 | timing | V3 | 265 s |
+| train, failed on inputs | V4 | 19.4 s |
+| train, five models | V5 | 3,209.5 s |
+| **total so far** | | **3,493.9 s = 0.97 h of 20 h** |
