@@ -227,6 +227,28 @@ class TemporaryFile {
   bool committed_ = false;
 };
 
+// A folder next to the target, removed with everything in it. ORT names its own profile file and leaves it
+// behind when a session fails, so it gets one of these.
+class TemporaryFolder {
+ public:
+  explicit TemporaryFolder(const fs::path& target) {
+    const fs::path absolute = fs::absolute(target);
+    path_ = (absolute.parent_path() / ("." + absolute.filename().string() + ".XXXXXX")).string();
+    if (!mkdtemp(path_.data())) throw std::runtime_error("cannot create a temporary folder next to " + target.string());
+  }
+  ~TemporaryFolder() {
+    std::error_code ignored;
+    fs::remove_all(path_, ignored);
+  }
+  TemporaryFolder(const TemporaryFolder&) = delete;
+  TemporaryFolder& operator=(const TemporaryFolder&) = delete;
+
+  const std::string& path() const { return path_; }
+
+ private:
+  std::string path_;
+};
+
 void write_samples(SNDFILE* file, const float* y, sf_count_t n) {
   if (sf_writef_float(file, y, n) != n) throw std::runtime_error(std::string("cannot write: ") + sf_strerror(file));
 }
@@ -324,16 +346,16 @@ double own_cpu_seconds() {
   return u.ru_utime.tv_sec + u.ru_stime.tv_sec + (u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1e6;
 }
 
-// Peak resident memory of this program. Not getrusage: its ru_maxrss survives exec, so it would include
+// Peak resident memory of this program, if the kernel reports it. Not getrusage: its ru_maxrss survives exec, so it would include
 // the process that started the bench.
-int64_t peak_rss_bytes() {
+std::optional<int64_t> peak_rss_bytes() {
   std::ifstream file("/proc/self/status");
   for (std::string key; file >> key;) {
     int64_t kib = 0;
     if (key == "VmHWM:" && file >> kib) return kib * 1024;
     file.ignore(4096, '\n');
   }
-  return 0;
+  return std::nullopt;
 }
 
 std::vector<int> allowed_cores() {
@@ -447,7 +469,7 @@ std::string time_stream(const Options& o, const std::vector<float>& x, double in
     << "  \"reps\": " << reps << ",\n"
     << "  \"warmup_hops\": " << warmup << ",\n"
     << "  \"bytes\": " << fs::file_size(o.model) << ",\n"
-    << "  \"peak_rss\": " << peak_rss_bytes() << ",\n"
+    << "  \"peak_rss\": " << json(peak_rss_bytes()) << ",\n"
     << "  \"governor\": " << (governor ? '"' + *governor + '"' : "null") << ",\n"
     << "  \"temp_c\": " << json(std::max(temp_before, temp_after)) << ",\n"
     << "  \"temp_c_before\": " << json(temp_before) << ",\n"
@@ -464,7 +486,8 @@ void bench(const Options& o, sf_count_t total) {
   const std::vector<float> x = read_hops(o.input, total);
   TemporaryFile temporary(o.output);
   if (o.profile_hops) {
-    Stream stream(o.model, temporary.path());
+    const TemporaryFolder folder(o.output);
+    Stream stream(o.model, folder.path() + "/ort");
     std::vector<float> out(kHop);
     const size_t hops = std::min<size_t>(*o.profile_hops, x.size() / kHop);
     for (size_t i = 0; i < hops; ++i) stream.push(&x[i * kHop], out.data());

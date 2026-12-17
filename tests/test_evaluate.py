@@ -380,6 +380,10 @@ class ReportTest(unittest.TestCase):
             rows = evaluate.native_rows(cpp, entries)
             self.assertEqual([(r["graph_id"], r["status"], r.get("rtf")) for r in rows],
                              [("causal12-fffff", "not in bench-cpp.json", None), ("causal12-88888", "measured", 0.05)])
+            cpp.write_text(json.dumps([{**item, "peak_rss": None}]))  # not known on that machine: an empty cell
+            text = evaluate._csv_text(evaluate.native_rows(cpp, entries), 4)
+            row = list(csv.DictReader(io.StringIO(text)))[1]
+            self.assertEqual((row["status"], row["peak_rss_bytes"], row["rtf"]), ("measured", "", "0.05"))
             cpp.write_text(json.dumps([{**item, "graph_sha256": sha["causal12-fffff"]}]))
             with self.assertRaises(search.ArtifactHashError):
                 evaluate.native_rows(cpp, entries)

@@ -24,7 +24,7 @@ import numpy as np
 from speechlift import data
 
 try:
-    import onnx  # noqa: F401
+    import onnx
     import onnxruntime  # noqa: F401
     import soundfile as sf
     HAVE_RUNTIME = True
@@ -285,6 +285,27 @@ class CppTest(unittest.TestCase):
                 self.assertEqual(run(*base, *extra).returncode, 2)
         self.assertEqual(run(*base[1:], "--gain-db", 6, "--reps", 2).returncode, 2)  # bench option without --bench
         self.assertEqual(self.files(), ["in.wav"])
+
+    def test_cpp_failed_bench_leaves_nothing(self):
+        """Also when ORT has already opened its profile: a graph that does not load, and one that loads but
+        is no step graph."""
+        inp, out = self.dir / "in.wav", self.dir / "o.json"
+        write(inp, mix(1600))
+        (self.dir / "bad.onnx").write_bytes(b"not a graph")
+        c0 = onnx.helper.make_tensor_value_info("c0", onnx.TensorProto.FLOAT, [1, 12, 161, 2])
+        n0 = onnx.helper.make_tensor_value_info("n0", onnx.TensorProto.FLOAT, [1, 12, 161, 2])
+        graph = onnx.helper.make_graph([onnx.helper.make_node("Relu", ["c0"], ["n0"])], "g", [c0], [n0])
+        onnx.save(onnx.helper.make_model(graph, opset_imports=[onnx.helper.make_opsetid("", 17)], ir_version=8),
+                  str(self.dir / "other.onnx"))
+        for model in ("bad.onnx", "other.onnx"):
+            for extra in (("--profile-hops", 5), ("--reps", 1)):
+                with self.subTest(model=model, extra=extra):
+                    done = run("--bench", "--model", self.dir / model, "--input", inp, "--output", out, *extra)
+                    self.assertEqual(done.returncode, 1, done.stderr)
+                    self.assertEqual(self.files(), ["bad.onnx", "in.wav", "other.onnx"])
+        done = run("--bench", "--model", FIXTURE, "--input", inp, "--output", out, "--profile-hops", 5)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.files(), ["bad.onnx", "in.wav", "o.json", "other.onnx"])
 
     def test_bench_cpp_command(self):
         """search bench-cpp times the frozen deployment and its FP32 pair; evaluate reads the file."""

@@ -27,7 +27,6 @@ reported as such. Real-time pass: every repetition RTF < 1 and pooled hop p99 < 
 import argparse
 import json
 import os
-import resource
 import shutil
 import subprocess
 import sys
@@ -96,13 +95,17 @@ def _self_cpu_s() -> float:
     return t.user + t.system
 
 
-def peak_rss_bytes() -> int:
-    """Peak resident memory of this program. getrusage's ru_maxrss survives exec, so in a pinned child it
-    would report the parent's memory (a loaded dev pack) when that is larger; VmHWM starts at exec."""
-    for line in Path("/proc/self/status").read_text().splitlines():
-        if line.startswith("VmHWM:"):
-            return int(line.split()[1]) * 1024
-    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024
+def peak_rss_bytes(status=Path("/proc/self/status")) -> int | None:
+    """Peak resident memory of this program, None if the kernel does not report it. Not getrusage: its
+    ru_maxrss survives exec, so in a pinned child it would report the parent's memory (a loaded dev pack)
+    when that is larger; VmHWM starts at exec."""
+    try:
+        for line in Path(status).read_text().splitlines():
+            if line.startswith("VmHWM:"):
+                return int(line.split()[1]) * 1024
+    except OSError:
+        pass
+    return None
 
 
 def rt_pass(rtfs, p99_ms) -> bool:
@@ -239,7 +242,7 @@ def bad_conditions(res: dict) -> list[str]:
 def bench(model: Path, wav: np.ndarray, reps=REPS, *, warmup=WARMUP_HOPS, core=CORE, profile_hops=PROFILE_HOPS,
           native: Path | None = None) -> dict:
     """Timing in a fresh pinned process (retried once on throttling or background load) plus a
-    separate kernel profile. Keys: rtf (median), rtfs, p50, p95, p99 (ms), bytes, peak_rss (bytes),
+    separate kernel profile. Keys: rtf (median), rtfs, p50, p95, p99 (ms), bytes, peak_rss (bytes or None),
     kernels, governor, temp_c, load, rt_pass, attempts, pinning.
     native: path of the C++ runner, which then does the timing and the profiled run."""
     wav = np.asarray(wav, np.float32)
