@@ -14,7 +14,8 @@ frozen ONNX graphs through `stream.process` (10 ms hops, output n aligned to inp
 
 - quality.csv: main rows; mean SI-SDRi and background SDR with 95 % intervals, overall and by DBR
 - deltas.csv, quiet_loud.csv, quiet_loud_deltas.csv: 8-bit minus width-matched FP32 (paired), and
-  one-second dialogue windows split at the median 0 dB dev window RMS
+  one-second dialogue windows split at the median 0 dB dev window RMS (windows without dialogue are
+  in neither half; silent_windows counts them)
 - language.csv, singing.csv, singing_listening.csv: challenge tables and clips to listen to
 - pi.csv, pareto.svg: timing of every measured graph, and dev SI-SDRi against median RTF
 - clips/*.csv, hashes.json, README.md: per-clip rows, input/output hashes, model IDs and settings
@@ -31,6 +32,7 @@ import csv
 import io
 import json
 import os
+import re
 import sys
 import zipfile
 from html import escape
@@ -54,6 +56,11 @@ LEVELS = ("quiet", "loud")
 LISTEN = 4
 BUFFERING_MS = 1000 * dsp.N_FFT / SR  # the first output hop needs 320 input samples
 REPO = Path(__file__).resolve().parents[1]
+# Directories in an error text: those before a .onnx file, and any absolute or ~ path except the graph's
+# own node names (/inp/Conv, /blocks.0/conv/Conv, /out/Conv). A bare home folder goes completely.
+_DIRS = re.compile(r"""[^\s'":]*/(?=[^\s/'":]+\.onnx)"""
+                   r"""|(?<![\w./])(?:~|\.\.?)?/(?!/|(?:inp|blocks\.\d+|out)/)"""
+                   r"""(?:home/[^\s/'":]+(?=[\s'":]|$)|(?:[^\s/'":]+/)*)""")
 
 
 # ---------------------------------------------------------------- files
@@ -93,6 +100,11 @@ def _write_zip(path: Path, files: list[Path]) -> None:
             z.write(f, f.name)
         z.writestr("SHA256SUMS", "".join(f"{sha256(f)}  {f.name}\n" for f in files))
     os.replace(tmp, path)
+
+
+def no_dirs(text: str) -> str:
+    """An error text without the directories of the paths in it, fit to be published."""
+    return _DIRS.sub("", text)
 
 
 # ---------------------------------------------------------------- joins
@@ -333,7 +345,7 @@ def deployment_rows(frozen: dict, sweep: dict, torch_qat: str | None) -> list[di
     def add(row, vid, model, r, reason):
         out.append({"row": row, "id": vid, "base": model, "result": r if _runs(r) else None,
                     "int8": bool(r and (r.get("qat") or "int8" in r["units"].values())),
-                    "reason": None if _runs(r) else (r or {}).get("error") or reason})
+                    "reason": None if _runs(r) else no_dirs((r or {}).get("error") or reason)})
 
     models = [base(default), *map(base, qats), *([torch_qat.removesuffix("-qat")] if torch_qat else [])]
     for m in dict.fromkeys([search.REFERENCE, *models]):
@@ -426,11 +438,18 @@ def quiet_cut(dev: dict) -> float:
 
 
 def window_rows(rows: list[dict], cut: float) -> list[dict]:
-    """One row per one-second window, quiet if its own dialogue reference is below the cut."""
+    """One row per one-second window: quiet if its own dialogue reference is below the cut, else loud;
+    silent (in neither half) if it holds no dialogue by the rule quiet_cut uses."""
+    def level(rms):
+        return "silent" if rms < metrics.MIN_REF_RMS else "quiet" if rms < cut else "loud"
     return [{"id": r["id"], "dbr": r["dbr"], "window": k, "group": r["group"],
-             "level": "quiet" if r[f"w{k}_rms"] < cut else "loud",
+             "level": level(r[f"w{k}_rms"]),
              "si_sdri": r[f"w{k}_si_sdri"], "bg_sdr": r[f"w{k}_bg_sdr"]}
             for r in rows for k in range(sum(c.endswith("_rms") for c in r))]
+
+
+def _silent(windows: list[dict]) -> int:
+    return sum(r["level"] == "silent" for r in windows)
 
 
 def singing_cells(rows: list[dict]) -> dict:
@@ -551,7 +570,7 @@ def pareto_svg(points: list[dict], front: list[str], default: str) -> str:
 
 # ---------------------------------------------------------------- report
 
-def _readme(entries, meta, sweep, frozen, data_report, cut, dropped, tables) -> str:
+def _readme(entries, meta, sweep, frozen, data_report, cut, silent, tables) -> str:
     bench, pi = sweep["protocol"]["bench"], json.loads((REPO / "env" / "platforms.json").read_text())["pi"]
     governors = sorted({r.get("governor") or "not recorded" for r in sweep["results"].values() if _runs(r)})
     main = tables["quality.csv"]
@@ -588,7 +607,8 @@ def _readme(entries, meta, sweep, frozen, data_report, cut, dropped, tables) -> 
               f"- Intervals: percentile 95 %, {seeds['bootstrap_draws']} group bootstrap draws, PCG64 seed "
               f"{seeds['bootstrap_seed_pcg64']}. Deltas are paired.",
               f"- Quiet windows have a dialogue RMS below {cut:.6g}, the median of the non-silent 0 dB development "
-              f"windows. {dropped} windows of the main set have silent dialogue and no SI-SDRi.",
+              f"windows. {silent} windows of the main set have no dialogue (RMS below 1e-5) and count as neither "
+              "quiet nor loud.",
               "- `oracle` applies the magnitude-ratio mask of the true stems with the mixture phase. "
               "`bg_sdr_unprocessed` takes the mixture itself as the background estimate.", "",
               "## Limits", "",
@@ -626,7 +646,7 @@ def _quality_tables(heads: list[dict], clips: dict, windows: dict) -> dict:
             continue
         rows = clips[h["id"]]
         out["quality.csv"].append({**h, **quality_cells(rows["test"])})
-        out["quiet_loud.csv"] += [{**short, "dbr": dbr, "level": lv,
+        out["quiet_loud.csv"] += [{**short, "dbr": dbr, "level": lv, "silent_windows": _silent(part),
                                    **_quality_cells([r for r in part if r["level"] == lv])}
                                   for dbr, part in _by_dbr(windows[h["id"]]) for lv in LEVELS]
         out["language.csv"] += [{**short, "condition": c,
@@ -656,7 +676,8 @@ def _delta_tables(entries: list[dict], clips: dict, windows: dict) -> dict:
             for lv in LEVELS:
                 sides = ([r for r in rows if r["level"] == lv] for rows in (a, b))
                 out["quiet_loud_deltas.csv"].append(
-                    {**ids, "dbr": dbr, "level": lv, **_delta_cells(*sides, ("id", "dbr", "window"))})
+                    {**ids, "dbr": dbr, "level": lv, "silent_windows": _silent(a),
+                     **_delta_cells(*sides, ("id", "dbr", "window"))})
     return out
 
 
@@ -672,7 +693,7 @@ def _pi_table(entries: list[dict], timed: dict, front: list[str], default: str, 
                         "conditions_ok": "yes" if r["conditions_ok"] else "no", "dev_si_sdri": r["si_sdri"],
                         "pareto": "yes" if tag in front else "no"})
         else:
-            row["status"] = e["reason"] if e else r.get("error") or "no measured result"
+            row["status"] = e["reason"] if e else no_dirs(r.get("error") or "no measured result")
         out.append(row)
     pair = search.config_tag(names[default]["base"], (False,) * 5)
     out += native_rows(cpp, [e for e in entries if e["id"] in (default, pair)])
@@ -738,9 +759,8 @@ def report(data_dir: Path, torch_dir: Path, frozen_path: Path, bench_dir: Path, 
     files.update({f"clips/{t}.csv": _csv_text([{"variant": h["id"], **r} for h in heads if h["id"] in clips
                                                for r in clips[h["id"]][t]]) for t in TABLES})
     files["pareto.svg"] = pareto_svg(points, front, default)
-    dropped = sum(r["si_sdri"] is None for r in windows["input"])
     files["README.md"] = _readme(entries, meta, sweep, frozen, json.loads((data_dir / "report.json").read_text()),
-                                 cut, dropped, tables)
+                                 cut, _silent(windows["input"]), tables)
     for name, text in files.items():
         _write(out / name, text)
     inputs = {"frozen.json": sha256(frozen_path), "dev.npz": dev["sha256"], **meta["data"],

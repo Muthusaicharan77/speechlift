@@ -61,6 +61,10 @@ def make_data(folder: Path) -> Path:
     folder.mkdir(parents=True)
     make_dev(folder / "dev.npz", 2, seed=1)
     make_dev(folder / "test.npz", 3, seed=2)
+    with np.load(folder / "test.npz") as z:
+        pack = {k: z[k] for k in z.files}
+    pack["d"][:3, data.SR:2 * data.SR] = 0.0  # the first track's second window has no dialogue, at every DBR
+    np.savez(folder / "test.npz", **pack)
     make_challenge(folder / "challenge.npz")
     (folder / "manifest.jsonl").write_text('{"id": "synthetic"}\n')
     (folder / "report.json").write_text(json.dumps({"source": "synthetic", "notes": ["made-up data"]}))
@@ -97,7 +101,9 @@ def make_frozen(root: Path, data_dir: Path, *, qat=False) -> Path:
                                             "dev": {"path": "dev.npz", "sha256": dev["sha256"]}}))
     results = [result("causal24-fffff", "causal24", 24, g24, F, 8.0, 0.4),
                result("causal12-fffff", "causal12", 12, g12, F, 7.0, 0.2),
-               result("causal12-88888", "causal12", 12, q12, Q, 8.1, 0.1)]
+               result("causal12-88888", "causal12", 12, q12, Q, 8.1, 0.1),
+               result("causal36-fffff", "causal36", 36, g24, F, None, None, executes=False,
+                      error=f"Fail: Load model from {g24} failed: node '/blocks.0/conv/Conv'")]
     (s / "sweep.json").write_text(json.dumps(
         {"results": {r["tag"]: r for r in results}, "pareto": ["causal12-88888"],
          "protocol": {"bench": {"seconds": 30.0, "reps": 3, "warmup_hops": 100, "core": 3}},
@@ -283,13 +289,52 @@ class ReportTest(unittest.TestCase):
                                np.mean(pick["causal12-88888"]) - np.mean(pick["causal12-fffff"]), places=4)
         windows = table(self.out / "quiet_loud_deltas.csv")
         self.assertEqual(len(windows), 8 + 1)
-        self.assertEqual(sum(int(r["n"]) for r in windows if r["dbr"] == "all"), 9 * 4)
+        self.assertEqual(sum(int(r["n"]) for r in windows if r["dbr"] == "all"), 9 * 4 - 3)
+        self.assertEqual([r["silent_windows"] for r in windows[:-1]], ["3"] * 2 + ["1"] * 6)
+        int8, fp32 = self.window_means("causal12-88888"), self.window_means("causal12-fffff")
+        for row in windows[:2]:
+            self.assertAlmostEqual(float(row["bg_sdr_delta"]), int8[row["level"]] - fp32[row["level"]], places=3)
 
     def test_quiet_loud_table(self):
         rows = [r for r in table(self.out / "quiet_loud.csv") if r["row"] == "input"]
         self.assertEqual([(r["dbr"], r["level"]) for r in rows],
                          [(d, lv) for d in ("all", "-6", "+0", "+6") for lv in ("quiet", "loud")])
-        self.assertEqual(sum(int(r["n"]) for r in rows[2:]), 9 * 4)
+        self.assertEqual(sum(int(r["n"]) for r in rows[2:]), 9 * 4 - 3)
+
+    def window_means(self, variant):
+        """Mean background SDR per level over the windows that contain dialogue, from the clip rows."""
+        cut = evaluate.quiet_cut(evaluate.load_pack(self.data, "dev"))
+        got = {"quiet": [], "loud": []}
+        for r in table(self.out / "clips" / "test.csv"):
+            for k in range(4):
+                level = float(r[f"w{k}_rms"])
+                if r["variant"] == variant and level >= metrics.MIN_REF_RMS:
+                    got["quiet" if level < cut else "loud"].append(float(r[f"w{k}_bg_sdr"]))
+        return {lv: np.mean(v) for lv, v in got.items()}
+
+    def test_silent_windows_are_neither_quiet_nor_loud(self):
+        rows = [r for r in table(self.out / "quiet_loud.csv") if r["row"] == "oracle"]
+        self.assertEqual([r["silent_windows"] for r in rows], ["3"] * 2 + ["1"] * 6)
+        self.assertEqual({r["excluded_si_sdr"] for r in rows}, {"0"})  # both metrics average the same windows
+        want = self.window_means("oracle")
+        for row in rows[:2]:
+            self.assertAlmostEqual(float(row["bg_sdr"]), want[row["level"]], places=3)
+        self.assertIn("3 windows of the main set have no dialogue", (self.out / "README.md").read_text())
+
+    def test_published_errors_have_no_directories(self):
+        want = "Fail: Load model from causal24.onnx failed: node '/blocks.0/conv/Conv'"
+        pi = {r["graph_id"]: r for r in table(self.out / "pi.csv")}
+        self.assertEqual(pi["causal36-fffff"]["status"], want)
+        frozen = json.loads(self.frozen.read_text())
+        sweep = json.loads((self.root / "search" / "sweep.json").read_text())
+        frozen["full_int8"].update(executes=False, error=sweep["results"]["causal36-fffff"]["error"])
+        ptq = next(r for r in evaluate.deployment_rows(frozen, sweep, None) if r["row"] == "full PTQ")
+        self.assertEqual(ptq["reason"], want)
+        for text, clean in (("no file at /home/someone", "no file at "),
+                            ("/a/b/conv.cc:43 in artifacts/search/m.onnx", "conv.cc:43 in m.onnx"),
+                            ("error:/home/someone/x/y.json and/or ~/z/w", "error:y.json and/or w"),
+                            ("see https://onnxruntime.ai/docs", "see https://onnxruntime.ai/docs")):
+            self.assertEqual(evaluate.no_dirs(text), clean)
 
     def test_challenge_tables(self):
         lang = [r for r in table(self.out / "language.csv") if r["row"] == "full PTQ"]
