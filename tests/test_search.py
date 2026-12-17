@@ -7,6 +7,7 @@ synthetic dev packs in the T3 layout. QAT tests need Torch and skip explicitly w
 import contextlib
 import io
 import json
+import platform
 import shutil
 import tempfile
 import unittest
@@ -88,6 +89,21 @@ def node_scale(model, name: str) -> float:
     return float(onnx.numpy_helper.to_array(inits[name]))
 
 
+def check_six_convs_ran(case, conv_kernels: dict, machine=None) -> None:
+    """Every Conv of the fixture ran as exactly one kernel. On the Pi ORT keeps the Conv names; on x64 its
+    NCHWc transformer replaces each Conv by one named after its output (after the fused activation, if
+    any) plus "_nchwc", so elsewhere either name counts, once per Conv."""
+    if (machine or platform.machine()) == "aarch64":
+        case.assertEqual(sorted(conv_kernels), sorted(SIX))
+        return
+    nodes = onnx.load(str(FIXTURE)).graph.node
+    owner = {}
+    for conv in (n for n in nodes if n.op_type == "Conv"):
+        fused = [n.output[0] for n in nodes if n.op_type in ("Relu", "Sigmoid") and n.input[0] == conv.output[0]]
+        owner.update({name: conv.name for name in (conv.name, *(f"{o}_nchwc" for o in [conv.output[0], *fused]))})
+    case.assertEqual(sorted(owner.get(k, f"unknown {k}") for k in conv_kernels), sorted(SIX))
+
+
 @unittest.skipUnless(HAVE_ORT, "onnx/onnxruntime not installed")
 class QuantTest(unittest.TestCase):
     @classmethod
@@ -160,11 +176,20 @@ class QuantTest(unittest.TestCase):
             frame = np.concatenate([np.zeros(160), clips[clip][:160]]).astype(np.float32)
             X = np.fft.rfft(frame.astype(np.float64) * search.dsp.WINDOW).astype(np.complex64)
             np.testing.assert_allclose(first["z"].reshape(161), np.log1p(np.abs(X)), atol=1e-6)
-        # caches advance with the FP32 model: dict t+1's caches are the outputs of dict t
+        # caches advance with the FP32 model: dict t+1's caches are the outputs of dict t. The reader steps
+        # the deployment session, so that session reproduces them exactly on any machine. The reference
+        # session (no graph optimizations) does too on the Pi; on x64 the optimized graph runs NCHWc Conv
+        # kernels that round differently, by one float32 ulp in CI, so a few ulp are allowed there.
+        names = ["n0", "n1", "n2", "n3"]
+        deployed = search.stream.make_session(FIXTURE)
         for t in (0, 57, 98):
-            out = sess.run(["n0", "n1", "n2", "n3"], dicts[t])
-            for k in range(4):
-                np.testing.assert_array_equal(out[k], dicts[t + 1][f"c{k}"])
+            for k, (same, ref) in enumerate(zip(deployed.run(names, dicts[t]), sess.run(names, dicts[t]))):
+                got = dicts[t + 1][f"c{k}"]
+                np.testing.assert_array_equal(same, got)
+                ulp = 0 if platform.machine() == "aarch64" else float(np.spacing(np.abs(got).max()))
+                np.testing.assert_allclose(ref, got, rtol=0, atol=4 * ulp)
+                # far below one hop's change, so another dictionary could not pass
+                self.assertGreater(float(np.abs(dicts[t][f"c{k}"] - got).max()), 1e4 * 4 * ulp)
         reader = search.CalibrationData(FIXTURE, clips[:2], hops=3)
         self.assertEqual(len(list(reader)), 6)
         reader.rewind()
@@ -232,8 +257,8 @@ class BenchTest(unittest.TestCase):
         self.assertGreater(res["peak_rss"], 1 << 20)
         self.assertLessEqual(res["p50"], res["p95"])
         self.assertLessEqual(res["p95"], res["p99"])
-        self.assertEqual(sorted(res["kernels"]["conv_kernels"]), sorted(SIX))
-        self.assertEqual(res["kernels"]["int8_conv_kernels"], 0)
+        check_six_convs_ran(self, res["kernels"]["conv_kernels"])
+        self.assertEqual((res["kernels"]["int8_conv_kernels"], res["kernels"]["float_conv_kernels"]), (0, 6))
         self.assertEqual(res["rt_pass"], all(r < 1 for r in res["rtfs"]) and res["p99"] < 10)
 
     def test_peak_rss_excludes_the_parent(self):
@@ -241,6 +266,26 @@ class BenchTest(unittest.TestCase):
         res = search.bench(FIXTURE, np.zeros(1600, np.float32), reps=1, warmup=1, profile_hops=1)
         self.assertGreater(res["peak_rss"], 10 << 20)
         self.assertLess(res["peak_rss"], ballast.nbytes)
+
+    def test_six_convs_check(self):
+        x64 = ["/inp/Conv_output_0_nchwc", *(f"/blocks.{k}/Relu_output_0_nchwc" for k in range(4)), "mask_nchwc"]
+        check_six_convs_ran(self, dict.fromkeys(x64, "Conv"), "x86_64")  # as profiled in CI
+        check_six_convs_ran(self, dict.fromkeys(SIX, "FusedConv"), "x86_64")
+        check_six_convs_ran(self, dict.fromkeys(SIX, "FusedConv"), "aarch64")
+        for names, machine in ((x64, "aarch64"), (x64[:5], "x86_64"), ([*x64, SIX[0]], "x86_64"),
+                               ([*x64[:5], "other_nchwc"], "x86_64")):
+            with self.subTest(names=names, machine=machine), self.assertRaises(AssertionError):
+                check_six_convs_ran(self, dict.fromkeys(names, "Conv"), machine)
+
+    def test_peak_rss_unknown_is_none(self):
+        from speechlift import bench
+        with tempfile.TemporaryDirectory() as tmp:
+            status = Path(tmp) / "status"
+            self.assertIsNone(bench.peak_rss_bytes(status))
+            status.write_text("Name:\tpython\nVmRSS:\t 10 kB\n")
+            self.assertIsNone(bench.peak_rss_bytes(status))
+            status.write_text("Name:\tpython\nVmHWM:\t 2048 kB\n")
+            self.assertEqual(bench.peak_rss_bytes(status), 2 << 20)
 
     def test_rt_pass_and_conditions(self):
         from speechlift import bench
