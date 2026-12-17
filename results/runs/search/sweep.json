@@ -1,0 +1,1730 @@
+{
+  "version": 1,
+  "study": "speechlift-t9",
+  "sampler": {
+    "name": "NSGAIIISampler",
+    "population_size": 6,
+    "seed": 362
+  },
+  "directions": [
+    "maximize SI-SDRi",
+    "minimize median RTF"
+  ],
+  "protocol": {
+    "calibration": {
+      "groups": 16,
+      "seconds": 1,
+      "hops_per_clip": 100,
+      "dicts": 1600,
+      "dbr_round_robin": [
+        "dbr-6",
+        "dbr+0",
+        "dbr+6"
+      ],
+      "inputs": [
+        "z",
+        "c0",
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "startup_included": true,
+      "flush_excluded": true
+    },
+    "quantization": {
+      "format": "QDQ",
+      "method": "MinMax",
+      "per_channel": false,
+      "op_types": [
+        "Conv"
+      ],
+      "signed": {
+        "activation_type": "QInt8",
+        "weight_type": "QInt8",
+        "extra_options": {
+          "ActivationSymmetric": true,
+          "WeightSymmetric": true
+        }
+      },
+      "unsigned": {
+        "activation_type": "QUInt8",
+        "weight_type": "QUInt8"
+      },
+      "unsigned_retry_if_loss_db_above": 1.0
+    },
+    "scoring": {
+      "skip_groups": 16,
+      "groups": 32,
+      "dbrs": [
+        "dbr-6",
+        "dbr+0",
+        "dbr+6"
+      ],
+      "metric": "mean SI-SDRi, streamed, output n aligned to input n"
+    },
+    "bench": {
+      "input": "first 0 dB search clip repeated and truncated to 30 s",
+      "seconds": 30.0,
+      "reps": 3,
+      "warmup_hops": 100,
+      "reset_after_warmup": true,
+      "core": 3,
+      "timed": "push and flush incl. DSP and output copies; no WAV I/O, ORT init or profiling",
+      "retry_once_if": "throttling or background load > 10% on the core",
+      "rt_pass": "every repetition RTF < 1 and pooled hop p99 < 10 ms",
+      "session": "CPU EP, 1/1 threads, sequential, ORT_ENABLE_ALL"
+    },
+    "search_space": {
+      "model": [
+        "causal12",
+        "causal24",
+        "causal36"
+      ],
+      "units": {
+        "stem_head": [
+          "stem",
+          "head"
+        ],
+        "block1": [
+          "block1"
+        ],
+        "block2": [
+          "block2"
+        ],
+        "block3": [
+          "block3"
+        ],
+        "block4": [
+          "block4"
+        ]
+      },
+      "choices": [
+        "fp32",
+        "int8"
+      ],
+      "int8_kind": {
+        "causal12": "s8s8",
+        "causal24": "s8s8",
+        "causal36": "s8s8"
+      }
+    },
+    "trials_including_queued": 24,
+    "queued": [
+      {
+        "model": "causal12",
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "fp32"
+      },
+      {
+        "model": "causal12",
+        "stem_head": "int8",
+        "block1": "int8",
+        "block2": "int8",
+        "block3": "int8",
+        "block4": "int8"
+      },
+      {
+        "model": "causal24",
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "fp32"
+      },
+      {
+        "model": "causal24",
+        "stem_head": "int8",
+        "block1": "int8",
+        "block2": "int8",
+        "block3": "int8",
+        "block4": "int8"
+      },
+      {
+        "model": "causal36",
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "fp32"
+      },
+      {
+        "model": "causal36",
+        "stem_head": "int8",
+        "block1": "int8",
+        "block2": "int8",
+        "block3": "int8",
+        "block4": "int8"
+      }
+    ]
+  },
+  "trials": [
+    {
+      "number": 0,
+      "state": "COMPLETE",
+      "params": {
+        "model": "causal12",
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "fp32"
+      },
+      "values": [
+        4.850556027589282,
+        0.062219640699999995
+      ],
+      "tag": "causal12-fffff",
+      "stale": false
+    },
+    {
+      "number": 1,
+      "state": "COMPLETE",
+      "params": {
+        "model": "causal12",
+        "stem_head": "int8",
+        "block1": "int8",
+        "block2": "int8",
+        "block3": "int8",
+        "block4": "int8"
+      },
+      "values": [
+        4.844502312653781,
+        0.04672270256666667
+      ],
+      "tag": "causal12-88888",
+      "stale": false
+    },
+    {
+      "number": 2,
+      "state": "COMPLETE",
+      "params": {
+        "model": "causal24",
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "fp32"
+      },
+      "values": [
+        5.068116774611981,
+        0.14029785806666667
+      ],
+      "tag": "causal24-fffff",
+      "stale": false
+    },
+    {
+      "number": 3,
+      "state": "COMPLETE",
+      "params": {
+        "model": "causal24",
+        "stem_head": "int8",
+        "block1": "int8",
+        "block2": "int8",
+        "block3": "int8",
+        "block4": "int8"
+      },
+      "values": [
+        5.028437769592876,
+        0.07528377063333333
+      ],
+      "tag": "causal24-88888",
+      "stale": false
+    },
+    {
+      "number": 4,
+      "state": "COMPLETE",
+      "params": {
+        "model": "causal36",
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "fp32"
+      },
+      "values": [
+        5.644762176748334,
+        0.21214775976666667
+      ],
+      "tag": "causal36-fffff",
+      "stale": false
+    },
+    {
+      "number": 5,
+      "state": "COMPLETE",
+      "params": {
+        "model": "causal36",
+        "stem_head": "int8",
+        "block1": "int8",
+        "block2": "int8",
+        "block3": "int8",
+        "block4": "int8"
+      },
+      "values": [
+        5.679164632935204,
+        0.120421783
+      ],
+      "tag": "causal36-88888",
+      "stale": false
+    },
+    {
+      "number": 6,
+      "state": "COMPLETE",
+      "params": {
+        "model": "causal36",
+        "stem_head": "fp32",
+        "block1": "int8",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "fp32"
+      },
+      "values": [
+        5.645728441002295,
+        0.1872403984
+      ],
+      "tag": "causal36-f8fff",
+      "stale": false
+    },
+    {
+      "number": 7,
+      "state": "COMPLETE",
+      "params": {
+        "model": "causal12",
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "int8"
+      },
+      "values": [
+        4.856108654092969,
+        0.06204282156666666
+      ],
+      "tag": "causal12-ffff8",
+      "stale": false
+    },
+    {
+      "number": 8,
+      "state": "COMPLETE",
+      "params": {
+        "model": "causal24",
+        "stem_head": "int8",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "int8"
+      },
+      "values": [
+        5.057623010643535,
+        0.13342718869999998
+      ],
+      "tag": "causal24-8fff8",
+      "stale": false
+    },
+    {
+      "number": 9,
+      "state": "COMPLETE",
+      "params": {
+        "model": "causal24",
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "int8",
+        "block4": "fp32"
+      },
+      "values": [
+        5.054233792867259,
+        0.12836257363333334
+      ],
+      "tag": "causal24-fff8f",
+      "stale": false
+    },
+    {
+      "number": 10,
+      "state": "COMPLETE",
+      "params": {
+        "model": "causal36",
+        "stem_head": "int8",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "int8"
+      },
+      "values": [
+        5.663881271150953,
+        0.1995390604
+      ],
+      "tag": "causal36-8fff8",
+      "stale": false
+    },
+    {
+      "number": 11,
+      "state": "COMPLETE",
+      "params": {
+        "model": "causal12",
+        "stem_head": "int8",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "fp32"
+      },
+      "values": [
+        4.827526446516937,
+        0.06958957393333334
+      ],
+      "tag": "causal12-8ffff",
+      "stale": false
+    },
+    {
+      "number": 12,
+      "state": "COMPLETE",
+      "params": {
+        "model": "causal12",
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "int8"
+      },
+      "values": [
+        4.856108654092969,
+        0.06204282156666666
+      ],
+      "tag": "causal12-ffff8",
+      "stale": false
+    },
+    {
+      "number": 13,
+      "state": "COMPLETE",
+      "params": {
+        "model": "causal36",
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "int8",
+        "block4": "fp32"
+      },
+      "values": [
+        5.657891905280088,
+        0.19288580693333335
+      ],
+      "tag": "causal36-fff8f",
+      "stale": false
+    },
+    {
+      "number": 14,
+      "state": "COMPLETE",
+      "params": {
+        "model": "causal24",
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "fp32"
+      },
+      "values": [
+        5.068116774611981,
+        0.14029785806666667
+      ],
+      "tag": "causal24-fffff",
+      "stale": false
+    },
+    {
+      "number": 15,
+      "state": "COMPLETE",
+      "params": {
+        "model": "causal12",
+        "stem_head": "int8",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "int8"
+      },
+      "values": [
+        4.8348253596511706,
+        0.0636620335
+      ],
+      "tag": "causal12-8fff8",
+      "stale": false
+    },
+    {
+      "number": 16,
+      "state": "COMPLETE",
+      "params": {
+        "model": "causal36",
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "int8"
+      },
+      "values": [
+        5.652131523544402,
+        0.1954884350666667
+      ],
+      "tag": "causal36-ffff8",
+      "stale": false
+    },
+    {
+      "number": 17,
+      "state": "COMPLETE",
+      "params": {
+        "model": "causal36",
+        "stem_head": "int8",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "int8"
+      },
+      "values": [
+        5.663881271150953,
+        0.1995390604
+      ],
+      "tag": "causal36-8fff8",
+      "stale": false
+    },
+    {
+      "number": 18,
+      "state": "COMPLETE",
+      "params": {
+        "model": "causal24",
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "int8"
+      },
+      "values": [
+        5.0723793002485245,
+        0.12954705286666665
+      ],
+      "tag": "causal24-ffff8",
+      "stale": false
+    },
+    {
+      "number": 19,
+      "state": "COMPLETE",
+      "params": {
+        "model": "causal36",
+        "stem_head": "fp32",
+        "block1": "int8",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "fp32"
+      },
+      "values": [
+        5.645728441002295,
+        0.1872403984
+      ],
+      "tag": "causal36-f8fff",
+      "stale": false
+    },
+    {
+      "number": 20,
+      "state": "COMPLETE",
+      "params": {
+        "model": "causal24",
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "fp32"
+      },
+      "values": [
+        5.068116774611981,
+        0.14029785806666667
+      ],
+      "tag": "causal24-fffff",
+      "stale": false
+    },
+    {
+      "number": 21,
+      "state": "COMPLETE",
+      "params": {
+        "model": "causal12",
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "int8",
+        "block4": "int8"
+      },
+      "values": [
+        4.869689206874967,
+        0.05824511083333333
+      ],
+      "tag": "causal12-fff88",
+      "stale": false
+    },
+    {
+      "number": 22,
+      "state": "COMPLETE",
+      "params": {
+        "model": "causal36",
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "int8",
+        "block4": "int8"
+      },
+      "values": [
+        5.665153119825175,
+        0.1704923395
+      ],
+      "tag": "causal36-fff88",
+      "stale": false
+    },
+    {
+      "number": 23,
+      "state": "COMPLETE",
+      "params": {
+        "model": "causal24",
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "int8",
+        "block3": "fp32",
+        "block4": "fp32"
+      },
+      "values": [
+        5.06376695065158,
+        0.127681391
+      ],
+      "tag": "causal24-ff8ff",
+      "stale": false
+    }
+  ],
+  "results": {
+    "causal12-fffff": {
+      "tag": "causal12-fffff",
+      "model": "causal12",
+      "width": 12,
+      "units": {
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "fp32"
+      },
+      "int8_kind": null,
+      "roles_8bit": [],
+      "full_int8": false,
+      "all_fp32": true,
+      "file": "artifacts/search/trials/causal12-fffff/model.onnx",
+      "graph_sha256": "a1c852d44c6e376437bdbecefa1f7da1ce2642f6333d2e4b021098fbbbb09534",
+      "quantized_convs": [],
+      "executes": true,
+      "error": null,
+      "si_sdri": 4.850556027589282,
+      "n": 96,
+      "excluded": 0,
+      "rtf": 0.062219640699999995,
+      "rtfs": [
+        0.0621977783,
+        0.06312815066666667,
+        0.062219640699999995
+      ],
+      "p50": 0.601482,
+      "p95": 0.7680957999999999,
+      "p99": 0.8912837999999996,
+      "bytes": 26451,
+      "peak_rss": 61964288,
+      "rt_pass": true,
+      "conditions_ok": true,
+      "retried": false,
+      "governor": "ondemand",
+      "temp_c": 54.0,
+      "load": 0.003546099290779909,
+      "conv_kernels": {
+        "/blocks.0/conv/Conv": "FusedConv",
+        "/blocks.1/conv/Conv": "FusedConv",
+        "/blocks.2/conv/Conv": "FusedConv",
+        "/blocks.3/conv/Conv": "FusedConv",
+        "/inp/Conv": "Conv",
+        "/out/Conv": "FusedConv"
+      },
+      "conv_kernel_types": [
+        "Conv",
+        "FusedConv"
+      ]
+    },
+    "causal12-88888": {
+      "tag": "causal12-88888",
+      "model": "causal12",
+      "width": 12,
+      "units": {
+        "stem_head": "int8",
+        "block1": "int8",
+        "block2": "int8",
+        "block3": "int8",
+        "block4": "int8"
+      },
+      "int8_kind": "s8s8",
+      "roles_8bit": [
+        "stem",
+        "head",
+        "block1",
+        "block2",
+        "block3",
+        "block4"
+      ],
+      "full_int8": true,
+      "all_fp32": false,
+      "file": "artifacts/search/trials/causal12-88888/model.onnx",
+      "graph_sha256": "d8869f7bc3471739514059aecac82a8c63680979d694ec437b52e3dbc9db0b44",
+      "quantized_convs": [
+        "/blocks.0/conv/Conv",
+        "/blocks.1/conv/Conv",
+        "/blocks.2/conv/Conv",
+        "/blocks.3/conv/Conv",
+        "/inp/Conv",
+        "/out/Conv"
+      ],
+      "executes": true,
+      "error": null,
+      "si_sdri": 4.844502312653781,
+      "n": 96,
+      "excluded": 0,
+      "rtf": 0.04672270256666667,
+      "rtfs": [
+        0.04672270256666667,
+        0.046685702466666666,
+        0.04673733346666666
+      ],
+      "p50": 0.452853,
+      "p95": 0.5515772999999997,
+      "p99": 0.6722506199999998,
+      "bytes": 22638,
+      "peak_rss": 62160896,
+      "rt_pass": true,
+      "conditions_ok": true,
+      "retried": false,
+      "governor": "ondemand",
+      "temp_c": 57.3,
+      "load": 0.002375296912113753,
+      "conv_kernels": {
+        "/blocks.0/conv/Conv_token_5": "QLinearConv",
+        "/blocks.1/conv/Conv_token_9": "QLinearConv",
+        "/blocks.2/conv/Conv_token_13": "QLinearConv",
+        "/blocks.3/conv/Conv_token_17": "QLinearConv",
+        "/inp/Conv_token_1": "QLinearConv",
+        "/out/Conv_token_21": "QLinearConv"
+      },
+      "conv_kernel_types": [
+        "QLinearConv"
+      ]
+    },
+    "causal24-fffff": {
+      "tag": "causal24-fffff",
+      "model": "causal24",
+      "width": 24,
+      "units": {
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "fp32"
+      },
+      "int8_kind": null,
+      "roles_8bit": [],
+      "full_int8": false,
+      "all_fp32": true,
+      "file": "artifacts/search/trials/causal24-fffff/model.onnx",
+      "graph_sha256": "e5d8de55b7146012666c840cea5f4977fe3826466e5beb847f56e9d37e329af1",
+      "quantized_convs": [],
+      "executes": true,
+      "error": null,
+      "si_sdri": 5.068116774611981,
+      "n": 96,
+      "excluded": 0,
+      "rtf": 0.14029785806666667,
+      "rtfs": [
+        0.14218204723333333,
+        0.1401593133,
+        0.14029785806666667
+      ],
+      "p50": 1.362243,
+      "p95": 1.7218314000000001,
+      "p99": 1.8902513999999997,
+      "bytes": 89003,
+      "peak_rss": 63471616,
+      "rt_pass": true,
+      "conditions_ok": true,
+      "retried": false,
+      "governor": "ondemand",
+      "temp_c": 55.1,
+      "load": 0.0007880220646176526,
+      "conv_kernels": {
+        "/blocks.0/conv/Conv": "FusedConv",
+        "/blocks.1/conv/Conv": "FusedConv",
+        "/blocks.2/conv/Conv": "FusedConv",
+        "/blocks.3/conv/Conv": "FusedConv",
+        "/inp/Conv": "Conv",
+        "/out/Conv": "FusedConv"
+      },
+      "conv_kernel_types": [
+        "Conv",
+        "FusedConv"
+      ]
+    },
+    "causal24-88888": {
+      "tag": "causal24-88888",
+      "model": "causal24",
+      "width": 24,
+      "units": {
+        "stem_head": "int8",
+        "block1": "int8",
+        "block2": "int8",
+        "block3": "int8",
+        "block4": "int8"
+      },
+      "int8_kind": "s8s8",
+      "roles_8bit": [
+        "stem",
+        "head",
+        "block1",
+        "block2",
+        "block3",
+        "block4"
+      ],
+      "full_int8": true,
+      "all_fp32": false,
+      "file": "artifacts/search/trials/causal24-88888/model.onnx",
+      "graph_sha256": "58f81e5a17d918812292405ceb88e09e8c55c8bc10c132850af91b54a718a57b",
+      "quantized_convs": [
+        "/blocks.0/conv/Conv",
+        "/blocks.1/conv/Conv",
+        "/blocks.2/conv/Conv",
+        "/blocks.3/conv/Conv",
+        "/inp/Conv",
+        "/out/Conv"
+      ],
+      "executes": true,
+      "error": null,
+      "si_sdri": 5.028437769592876,
+      "n": 96,
+      "excluded": 0,
+      "rtf": 0.07528377063333333,
+      "rtfs": [
+        0.07516792653333333,
+        0.07528377063333333,
+        0.0753287985
+      ],
+      "p50": 0.724816,
+      "p95": 0.9360782999999999,
+      "p99": 1.09814928,
+      "bytes": 38458,
+      "peak_rss": 62767104,
+      "rt_pass": true,
+      "conditions_ok": true,
+      "retried": false,
+      "governor": "ondemand",
+      "temp_c": 58.4,
+      "load": 0.0014771048744459231,
+      "conv_kernels": {
+        "/blocks.0/conv/Conv_token_5": "QLinearConv",
+        "/blocks.1/conv/Conv_token_9": "QLinearConv",
+        "/blocks.2/conv/Conv_token_13": "QLinearConv",
+        "/blocks.3/conv/Conv_token_17": "QLinearConv",
+        "/inp/Conv_token_1": "QLinearConv",
+        "/out/Conv_token_21": "QLinearConv"
+      },
+      "conv_kernel_types": [
+        "QLinearConv"
+      ]
+    },
+    "causal36-fffff": {
+      "tag": "causal36-fffff",
+      "model": "causal36",
+      "width": 36,
+      "units": {
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "fp32"
+      },
+      "int8_kind": null,
+      "roles_8bit": [],
+      "full_int8": false,
+      "all_fp32": true,
+      "file": "artifacts/search/trials/causal36-fffff/model.onnx",
+      "graph_sha256": "5d1752d5fea4b5bc6b4c71dd07c1b05cb0e703cd1212b21fbb099c95953e5495",
+      "quantized_convs": [],
+      "executes": true,
+      "error": null,
+      "si_sdri": 5.644762176748334,
+      "n": 96,
+      "excluded": 0,
+      "rtf": 0.21214775976666667,
+      "rtfs": [
+        0.21217952893333333,
+        0.21214775976666667,
+        0.21197476566666668
+      ],
+      "p50": 2.073801,
+      "p95": 2.4795943,
+      "p99": 2.6422993999999997,
+      "bytes": 193033,
+      "peak_rss": 64782336,
+      "rt_pass": true,
+      "conditions_ok": true,
+      "retried": false,
+      "governor": "ondemand",
+      "temp_c": 55.65,
+      "load": 0.0,
+      "conv_kernels": {
+        "/blocks.0/conv/Conv": "FusedConv",
+        "/blocks.1/conv/Conv": "FusedConv",
+        "/blocks.2/conv/Conv": "FusedConv",
+        "/blocks.3/conv/Conv": "FusedConv",
+        "/inp/Conv": "Conv",
+        "/out/Conv": "FusedConv"
+      },
+      "conv_kernel_types": [
+        "Conv",
+        "FusedConv"
+      ]
+    },
+    "causal36-88888": {
+      "tag": "causal36-88888",
+      "model": "causal36",
+      "width": 36,
+      "units": {
+        "stem_head": "int8",
+        "block1": "int8",
+        "block2": "int8",
+        "block3": "int8",
+        "block4": "int8"
+      },
+      "int8_kind": "s8s8",
+      "roles_8bit": [
+        "stem",
+        "head",
+        "block1",
+        "block2",
+        "block3",
+        "block4"
+      ],
+      "full_int8": true,
+      "all_fp32": false,
+      "file": "artifacts/search/trials/causal36-88888/model.onnx",
+      "graph_sha256": "b4bb0e1ca58c5c4ea9e0c5c43601cf0b6a52b345d0650f9fdde8f69d29f79eea",
+      "quantized_convs": [
+        "/blocks.0/conv/Conv",
+        "/blocks.1/conv/Conv",
+        "/blocks.2/conv/Conv",
+        "/blocks.3/conv/Conv",
+        "/inp/Conv",
+        "/out/Conv"
+      ],
+      "executes": true,
+      "error": null,
+      "si_sdri": 5.679164632935204,
+      "n": 96,
+      "excluded": 0,
+      "rtf": 0.120421783,
+      "rtfs": [
+        0.12051412019999999,
+        0.120421783,
+        0.12019364856666666
+      ],
+      "p50": 1.162836,
+      "p95": 1.5151788,
+      "p99": 1.6592122999999999,
+      "bytes": 64648,
+      "peak_rss": 64520192,
+      "rt_pass": true,
+      "conditions_ok": true,
+      "retried": false,
+      "governor": "ondemand",
+      "temp_c": 58.4,
+      "load": 1.640218688273546e-16,
+      "conv_kernels": {
+        "/blocks.0/conv/Conv_token_5": "QLinearConv",
+        "/blocks.1/conv/Conv_token_9": "QLinearConv",
+        "/blocks.2/conv/Conv_token_13": "QLinearConv",
+        "/blocks.3/conv/Conv_token_17": "QLinearConv",
+        "/inp/Conv_token_1": "QLinearConv",
+        "/out/Conv_token_21": "QLinearConv"
+      },
+      "conv_kernel_types": [
+        "QLinearConv"
+      ]
+    },
+    "causal36-f8fff": {
+      "tag": "causal36-f8fff",
+      "model": "causal36",
+      "width": 36,
+      "units": {
+        "stem_head": "fp32",
+        "block1": "int8",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "fp32"
+      },
+      "int8_kind": "s8s8",
+      "roles_8bit": [
+        "block1"
+      ],
+      "full_int8": false,
+      "all_fp32": false,
+      "file": "artifacts/search/trials/causal36-f8fff/model.onnx",
+      "graph_sha256": "f6a838c86e83397cdc3df0b6cebec3ec48061870dfd8459da54179d8033b1a65",
+      "quantized_convs": [
+        "/blocks.0/conv/Conv"
+      ],
+      "executes": true,
+      "error": null,
+      "si_sdri": 5.645728441002295,
+      "n": 96,
+      "excluded": 0,
+      "rtf": 0.1872403984,
+      "rtfs": [
+        0.1872968824,
+        0.18708107643333335,
+        0.1872403984
+      ],
+      "p50": 1.825041,
+      "p95": 2.2161108,
+      "p99": 2.3888360399999997,
+      "bytes": 161570,
+      "peak_rss": 64880640,
+      "rt_pass": true,
+      "conditions_ok": true,
+      "retried": false,
+      "governor": "ondemand",
+      "temp_c": 57.85,
+      "load": 0.0005934718100891134,
+      "conv_kernels": {
+        "/blocks.0/conv/Conv_token_1": "QLinearConv",
+        "/blocks.1/conv/Conv": "FusedConv",
+        "/blocks.2/conv/Conv": "FusedConv",
+        "/blocks.3/conv/Conv": "FusedConv",
+        "/inp/Conv": "Conv",
+        "/out/Conv": "FusedConv"
+      },
+      "conv_kernel_types": [
+        "Conv",
+        "FusedConv",
+        "QLinearConv"
+      ]
+    },
+    "causal12-ffff8": {
+      "tag": "causal12-ffff8",
+      "model": "causal12",
+      "width": 12,
+      "units": {
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "int8"
+      },
+      "int8_kind": "s8s8",
+      "roles_8bit": [
+        "block4"
+      ],
+      "full_int8": false,
+      "all_fp32": false,
+      "file": "artifacts/search/trials/causal12-ffff8/model.onnx",
+      "graph_sha256": "f68cd7ec57e4f0536842c1f6dc3618f52f3d1fdd04bacaf43088e0330baef7b6",
+      "quantized_convs": [
+        "/blocks.3/conv/Conv"
+      ],
+      "executes": true,
+      "error": null,
+      "si_sdri": 4.856108654092969,
+      "n": 96,
+      "excluded": 0,
+      "rtf": 0.06204282156666666,
+      "rtfs": [
+        0.062025274,
+        0.06204282156666666,
+        0.062045317266666664
+      ],
+      "p50": 0.599964,
+      "p95": 0.7461217,
+      "p99": 0.8840481199999998,
+      "bytes": 26094,
+      "peak_rss": 62259200,
+      "rt_pass": true,
+      "conditions_ok": true,
+      "retried": false,
+      "governor": "ondemand",
+      "temp_c": 57.3,
+      "load": 0.0,
+      "conv_kernels": {
+        "/blocks.0/conv/Conv": "FusedConv",
+        "/blocks.1/conv/Conv": "FusedConv",
+        "/blocks.2/conv/Conv": "FusedConv",
+        "/blocks.3/conv/Conv_token_1": "QLinearConv",
+        "/inp/Conv": "Conv",
+        "/out/Conv": "FusedConv"
+      },
+      "conv_kernel_types": [
+        "Conv",
+        "FusedConv",
+        "QLinearConv"
+      ]
+    },
+    "causal24-8fff8": {
+      "tag": "causal24-8fff8",
+      "model": "causal24",
+      "width": 24,
+      "units": {
+        "stem_head": "int8",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "int8"
+      },
+      "int8_kind": "s8s8",
+      "roles_8bit": [
+        "stem",
+        "head",
+        "block4"
+      ],
+      "full_int8": false,
+      "all_fp32": false,
+      "file": "artifacts/search/trials/causal24-8fff8/model.onnx",
+      "graph_sha256": "f37154f25d8f602596b50edae5b39fa5448af04fb163d8529f11528c1d016d78",
+      "quantized_convs": [
+        "/blocks.3/conv/Conv",
+        "/inp/Conv",
+        "/out/Conv"
+      ],
+      "executes": true,
+      "error": null,
+      "si_sdri": 5.057623010643535,
+      "n": 96,
+      "excluded": 0,
+      "rtf": 0.13342718869999998,
+      "rtfs": [
+        0.13352531293333333,
+        0.13324561483333333,
+        0.13342718869999998
+      ],
+      "p50": 1.289262,
+      "p95": 1.6500373000000002,
+      "p99": 1.8059245599999998,
+      "bytes": 79627,
+      "peak_rss": 64061440,
+      "rt_pass": true,
+      "conditions_ok": true,
+      "retried": false,
+      "governor": "ondemand",
+      "temp_c": 57.85,
+      "load": 0.0,
+      "conv_kernels": {
+        "/blocks.0/conv/Conv": "FusedConv",
+        "/blocks.1/conv/Conv": "FusedConv",
+        "/blocks.2/conv/Conv": "FusedConv",
+        "/blocks.3/conv/Conv_token_5": "QLinearConv",
+        "/inp/Conv_token_1": "QLinearConv",
+        "/out/Conv_token_9": "QLinearConv"
+      },
+      "conv_kernel_types": [
+        "FusedConv",
+        "QLinearConv"
+      ]
+    },
+    "causal24-fff8f": {
+      "tag": "causal24-fff8f",
+      "model": "causal24",
+      "width": 24,
+      "units": {
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "int8",
+        "block4": "fp32"
+      },
+      "int8_kind": "s8s8",
+      "roles_8bit": [
+        "block3"
+      ],
+      "full_int8": false,
+      "all_fp32": false,
+      "file": "artifacts/search/trials/causal24-fff8f/model.onnx",
+      "graph_sha256": "e26431f58481e5ff0c83ea86727b9092a98d97510cd8a8e2cff8d5c830c08b7f",
+      "quantized_convs": [
+        "/blocks.2/conv/Conv"
+      ],
+      "executes": true,
+      "error": null,
+      "si_sdri": 5.054233792867259,
+      "n": 96,
+      "excluded": 0,
+      "rtf": 0.12836257363333334,
+      "rtfs": [
+        0.12836257363333334,
+        0.12847439856666668,
+        0.1279889148
+      ],
+      "p50": 1.236632,
+      "p95": 1.6171616999999998,
+      "p99": 1.74833442,
+      "bytes": 76981,
+      "peak_rss": 63864832,
+      "rt_pass": true,
+      "conditions_ok": true,
+      "retried": false,
+      "governor": "ondemand",
+      "temp_c": 57.3,
+      "load": 0.0,
+      "conv_kernels": {
+        "/blocks.0/conv/Conv": "FusedConv",
+        "/blocks.1/conv/Conv": "FusedConv",
+        "/blocks.2/conv/Conv_token_1": "QLinearConv",
+        "/blocks.3/conv/Conv": "FusedConv",
+        "/inp/Conv": "Conv",
+        "/out/Conv": "FusedConv"
+      },
+      "conv_kernel_types": [
+        "Conv",
+        "FusedConv",
+        "QLinearConv"
+      ]
+    },
+    "causal36-8fff8": {
+      "tag": "causal36-8fff8",
+      "model": "causal36",
+      "width": 36,
+      "units": {
+        "stem_head": "int8",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "int8"
+      },
+      "int8_kind": "s8s8",
+      "roles_8bit": [
+        "stem",
+        "head",
+        "block4"
+      ],
+      "full_int8": false,
+      "all_fp32": false,
+      "file": "artifacts/search/trials/causal36-8fff8/model.onnx",
+      "graph_sha256": "9a2972a5f5954ee4a14e24b592cb3fe52970b0fb73d36eedfa49b4c4e68bc2a1",
+      "quantized_convs": [
+        "/blocks.3/conv/Conv",
+        "/inp/Conv",
+        "/out/Conv"
+      ],
+      "executes": true,
+      "error": null,
+      "si_sdri": 5.663881271150953,
+      "n": 96,
+      "excluded": 0,
+      "rtf": 0.1995390604,
+      "rtfs": [
+        0.19887486203333332,
+        0.1995390604,
+        0.20514053606666666
+      ],
+      "p50": 1.93656,
+      "p95": 2.4331734000000003,
+      "p99": 2.6241818599999998,
+      "bytes": 164140,
+      "peak_rss": 65142784,
+      "rt_pass": true,
+      "conditions_ok": true,
+      "retried": false,
+      "governor": "ondemand",
+      "temp_c": 57.3,
+      "load": 0.0,
+      "conv_kernels": {
+        "/blocks.0/conv/Conv": "FusedConv",
+        "/blocks.1/conv/Conv": "FusedConv",
+        "/blocks.2/conv/Conv": "FusedConv",
+        "/blocks.3/conv/Conv_token_5": "QLinearConv",
+        "/inp/Conv_token_1": "QLinearConv",
+        "/out/Conv_token_9": "QLinearConv"
+      },
+      "conv_kernel_types": [
+        "FusedConv",
+        "QLinearConv"
+      ]
+    },
+    "causal12-8ffff": {
+      "tag": "causal12-8ffff",
+      "model": "causal12",
+      "width": 12,
+      "units": {
+        "stem_head": "int8",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "fp32"
+      },
+      "int8_kind": "s8s8",
+      "roles_8bit": [
+        "stem",
+        "head"
+      ],
+      "full_int8": false,
+      "all_fp32": false,
+      "file": "artifacts/search/trials/causal12-8ffff/model.onnx",
+      "graph_sha256": "876ad5942d8a925d397bc1c4773459a78bb545e3cf1efc5ab0981b42ea65f028",
+      "quantized_convs": [
+        "/inp/Conv",
+        "/out/Conv"
+      ],
+      "executes": true,
+      "error": null,
+      "si_sdri": 4.827526446516937,
+      "n": 96,
+      "excluded": 0,
+      "rtf": 0.06958957393333334,
+      "rtfs": [
+        0.06949932560000001,
+        0.06958957393333334,
+        0.06980948736666666
+      ],
+      "p50": 0.674853,
+      "p95": 0.8351753999999998,
+      "p99": 0.9791066999999999,
+      "bytes": 30870,
+      "peak_rss": 62128128,
+      "rt_pass": true,
+      "conditions_ok": true,
+      "retried": false,
+      "governor": "ondemand",
+      "temp_c": 57.3,
+      "load": 0.0015948963317384032,
+      "conv_kernels": {
+        "/blocks.0/conv/Conv": "FusedConv",
+        "/blocks.1/conv/Conv": "FusedConv",
+        "/blocks.2/conv/Conv": "FusedConv",
+        "/blocks.3/conv/Conv": "FusedConv",
+        "/inp/Conv_token_1": "QLinearConv",
+        "/out/Conv_token_5": "QLinearConv"
+      },
+      "conv_kernel_types": [
+        "FusedConv",
+        "QLinearConv"
+      ]
+    },
+    "causal36-fff8f": {
+      "tag": "causal36-fff8f",
+      "model": "causal36",
+      "width": 36,
+      "units": {
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "int8",
+        "block4": "fp32"
+      },
+      "int8_kind": "s8s8",
+      "roles_8bit": [
+        "block3"
+      ],
+      "full_int8": false,
+      "all_fp32": false,
+      "file": "artifacts/search/trials/causal36-fff8f/model.onnx",
+      "graph_sha256": "9db819345785359db480c4dcac9d8d938b9fbacad4780bf6993cad3db14fe8d7",
+      "quantized_convs": [
+        "/blocks.2/conv/Conv"
+      ],
+      "executes": true,
+      "error": null,
+      "si_sdri": 5.657891905280088,
+      "n": 96,
+      "excluded": 0,
+      "rtf": 0.19288580693333335,
+      "rtfs": [
+        0.19531945846666668,
+        0.19288580693333335,
+        0.19248913943333334
+      ],
+      "p50": 1.878004,
+      "p95": 2.3226696000000002,
+      "p99": 2.4870482199999984,
+      "bytes": 161570,
+      "peak_rss": 64880640,
+      "rt_pass": true,
+      "conditions_ok": true,
+      "retried": false,
+      "governor": "ondemand",
+      "temp_c": 57.3,
+      "load": 0.0005737234652896162,
+      "conv_kernels": {
+        "/blocks.0/conv/Conv": "FusedConv",
+        "/blocks.1/conv/Conv": "FusedConv",
+        "/blocks.2/conv/Conv_token_1": "QLinearConv",
+        "/blocks.3/conv/Conv": "FusedConv",
+        "/inp/Conv": "Conv",
+        "/out/Conv": "FusedConv"
+      },
+      "conv_kernel_types": [
+        "Conv",
+        "FusedConv",
+        "QLinearConv"
+      ]
+    },
+    "causal12-8fff8": {
+      "tag": "causal12-8fff8",
+      "model": "causal12",
+      "width": 12,
+      "units": {
+        "stem_head": "int8",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "int8"
+      },
+      "int8_kind": "s8s8",
+      "roles_8bit": [
+        "stem",
+        "head",
+        "block4"
+      ],
+      "full_int8": false,
+      "all_fp32": false,
+      "file": "artifacts/search/trials/causal12-8fff8/model.onnx",
+      "graph_sha256": "93db5bc19190acba6d905d37eecd079e08d8aeae9c124e9839ed296cd84b053f",
+      "quantized_convs": [
+        "/blocks.3/conv/Conv",
+        "/inp/Conv",
+        "/out/Conv"
+      ],
+      "executes": true,
+      "error": null,
+      "si_sdri": 4.8348253596511706,
+      "n": 96,
+      "excluded": 0,
+      "rtf": 0.0636620335,
+      "rtfs": [
+        0.0636620335,
+        0.0636936459,
+        0.06356423143333333
+      ],
+      "p50": 0.615297,
+      "p95": 0.7712687999999999,
+      "p99": 0.90289062,
+      "bytes": 28812,
+      "peak_rss": 62423040,
+      "rt_pass": true,
+      "conditions_ok": true,
+      "retried": false,
+      "governor": "ondemand",
+      "temp_c": 57.85,
+      "load": 0.001748251748251711,
+      "conv_kernels": {
+        "/blocks.0/conv/Conv": "FusedConv",
+        "/blocks.1/conv/Conv": "FusedConv",
+        "/blocks.2/conv/Conv": "FusedConv",
+        "/blocks.3/conv/Conv_token_5": "QLinearConv",
+        "/inp/Conv_token_1": "QLinearConv",
+        "/out/Conv_token_9": "QLinearConv"
+      },
+      "conv_kernel_types": [
+        "FusedConv",
+        "QLinearConv"
+      ]
+    },
+    "causal36-ffff8": {
+      "tag": "causal36-ffff8",
+      "model": "causal36",
+      "width": 36,
+      "units": {
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "int8"
+      },
+      "int8_kind": "s8s8",
+      "roles_8bit": [
+        "block4"
+      ],
+      "full_int8": false,
+      "all_fp32": false,
+      "file": "artifacts/search/trials/causal36-ffff8/model.onnx",
+      "graph_sha256": "4ad04447dd25aacee7a77dd25b15961e10f2fc9c3ff07d3882fda321e1334b24",
+      "quantized_convs": [
+        "/blocks.3/conv/Conv"
+      ],
+      "executes": true,
+      "error": null,
+      "si_sdri": 5.652131523544402,
+      "n": 96,
+      "excluded": 0,
+      "rtf": 0.1954884350666667,
+      "rtfs": [
+        0.1954884350666667,
+        0.19674176986666667,
+        0.19533702733333333
+      ],
+      "p50": 1.901486,
+      "p95": 2.3618344000000002,
+      "p99": 2.54037684,
+      "bytes": 161570,
+      "peak_rss": 65110016,
+      "rt_pass": true,
+      "conditions_ok": true,
+      "retried": false,
+      "governor": "ondemand",
+      "temp_c": 57.85,
+      "load": 0.0,
+      "conv_kernels": {
+        "/blocks.0/conv/Conv": "FusedConv",
+        "/blocks.1/conv/Conv": "FusedConv",
+        "/blocks.2/conv/Conv": "FusedConv",
+        "/blocks.3/conv/Conv_token_1": "QLinearConv",
+        "/inp/Conv": "Conv",
+        "/out/Conv": "FusedConv"
+      },
+      "conv_kernel_types": [
+        "Conv",
+        "FusedConv",
+        "QLinearConv"
+      ]
+    },
+    "causal24-ffff8": {
+      "tag": "causal24-ffff8",
+      "model": "causal24",
+      "width": 24,
+      "units": {
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "int8"
+      },
+      "int8_kind": "s8s8",
+      "roles_8bit": [
+        "block4"
+      ],
+      "full_int8": false,
+      "all_fp32": false,
+      "file": "artifacts/search/trials/causal24-ffff8/model.onnx",
+      "graph_sha256": "1d6ce584b306fcf5a1116ef776d2f8b26272da153555d4ddf8afa10129d72cf8",
+      "quantized_convs": [
+        "/blocks.3/conv/Conv"
+      ],
+      "executes": true,
+      "error": null,
+      "si_sdri": 5.0723793002485245,
+      "n": 96,
+      "excluded": 0,
+      "rtf": 0.12954705286666665,
+      "rtfs": [
+        0.12954705286666665,
+        0.1294761527,
+        0.12980056203333332
+      ],
+      "p50": 1.25641,
+      "p95": 1.5948144,
+      "p99": 1.7190269199999997,
+      "bytes": 76981,
+      "peak_rss": 63946752,
+      "rt_pass": true,
+      "conditions_ok": true,
+      "retried": false,
+      "governor": "ondemand",
+      "temp_c": 57.3,
+      "load": 0.0,
+      "conv_kernels": {
+        "/blocks.0/conv/Conv": "FusedConv",
+        "/blocks.1/conv/Conv": "FusedConv",
+        "/blocks.2/conv/Conv": "FusedConv",
+        "/blocks.3/conv/Conv_token_1": "QLinearConv",
+        "/inp/Conv": "Conv",
+        "/out/Conv": "FusedConv"
+      },
+      "conv_kernel_types": [
+        "Conv",
+        "FusedConv",
+        "QLinearConv"
+      ]
+    },
+    "causal12-fff88": {
+      "tag": "causal12-fff88",
+      "model": "causal12",
+      "width": 12,
+      "units": {
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "int8",
+        "block4": "int8"
+      },
+      "int8_kind": "s8s8",
+      "roles_8bit": [
+        "block3",
+        "block4"
+      ],
+      "full_int8": false,
+      "all_fp32": false,
+      "file": "artifacts/search/trials/causal12-fff88/model.onnx",
+      "graph_sha256": "a446e2633162db9f0e7ce90399422c71988787c0516641a52e1b0d7474dfa4dd",
+      "quantized_convs": [
+        "/blocks.2/conv/Conv",
+        "/blocks.3/conv/Conv"
+      ],
+      "executes": true,
+      "error": null,
+      "si_sdri": 4.869689206874967,
+      "n": 96,
+      "excluded": 0,
+      "rtf": 0.05824511083333333,
+      "rtfs": [
+        0.05832013443333333,
+        0.05824511083333333,
+        0.05816018903333333
+      ],
+      "p50": 0.565057,
+      "p95": 0.6966291,
+      "p99": 0.8211216199999998,
+      "bytes": 24036,
+      "peak_rss": 62210048,
+      "rt_pass": true,
+      "conditions_ok": true,
+      "retried": false,
+      "governor": "ondemand",
+      "temp_c": 57.3,
+      "load": 0.0038095238095238976,
+      "conv_kernels": {
+        "/blocks.0/conv/Conv": "FusedConv",
+        "/blocks.1/conv/Conv": "FusedConv",
+        "/blocks.2/conv/Conv_token_1": "QLinearConv",
+        "/blocks.3/conv/Conv_token_5": "QLinearConv",
+        "/inp/Conv": "Conv",
+        "/out/Conv": "FusedConv"
+      },
+      "conv_kernel_types": [
+        "Conv",
+        "FusedConv",
+        "QLinearConv"
+      ]
+    },
+    "causal36-fff88": {
+      "tag": "causal36-fff88",
+      "model": "causal36",
+      "width": 36,
+      "units": {
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "int8",
+        "block4": "int8"
+      },
+      "int8_kind": "s8s8",
+      "roles_8bit": [
+        "block3",
+        "block4"
+      ],
+      "full_int8": false,
+      "all_fp32": false,
+      "file": "artifacts/search/trials/causal36-fff88/model.onnx",
+      "graph_sha256": "18b61740bfad9aad214cc7efd27f722e1c71cf9d84814b923b16b51db2a9f2cb",
+      "quantized_convs": [
+        "/blocks.2/conv/Conv",
+        "/blocks.3/conv/Conv"
+      ],
+      "executes": true,
+      "error": null,
+      "si_sdri": 5.665153119825175,
+      "n": 96,
+      "excluded": 0,
+      "rtf": 0.1704923395,
+      "rtfs": [
+        0.17048664193333335,
+        0.1704923395,
+        0.17148200523333335
+      ],
+      "p50": 1.648689,
+      "p95": 2.1248602,
+      "p99": 2.2867701599999997,
+      "bytes": 128406,
+      "peak_rss": 65011712,
+      "rt_pass": true,
+      "conditions_ok": true,
+      "retried": false,
+      "governor": "ondemand",
+      "temp_c": 57.3,
+      "load": 0.0,
+      "conv_kernels": {
+        "/blocks.0/conv/Conv": "FusedConv",
+        "/blocks.1/conv/Conv": "FusedConv",
+        "/blocks.2/conv/Conv_token_1": "QLinearConv",
+        "/blocks.3/conv/Conv_token_5": "QLinearConv",
+        "/inp/Conv": "Conv",
+        "/out/Conv": "FusedConv"
+      },
+      "conv_kernel_types": [
+        "Conv",
+        "FusedConv",
+        "QLinearConv"
+      ]
+    },
+    "causal24-ff8ff": {
+      "tag": "causal24-ff8ff",
+      "model": "causal24",
+      "width": 24,
+      "units": {
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "int8",
+        "block3": "fp32",
+        "block4": "fp32"
+      },
+      "int8_kind": "s8s8",
+      "roles_8bit": [
+        "block2"
+      ],
+      "full_int8": false,
+      "all_fp32": false,
+      "file": "artifacts/search/trials/causal24-ff8ff/model.onnx",
+      "graph_sha256": "36534e3ad3a7448596ca2d6ee30f6be367ffd527f3327d76d5c34a74e89500d0",
+      "quantized_convs": [
+        "/blocks.1/conv/Conv"
+      ],
+      "executes": true,
+      "error": null,
+      "si_sdri": 5.06376695065158,
+      "n": 96,
+      "excluded": 0,
+      "rtf": 0.127681391,
+      "rtfs": [
+        0.127681391,
+        0.12751334806666667,
+        0.12777483380000002
+      ],
+      "p50": 1.237817,
+      "p95": 1.568509,
+      "p99": 1.6834224399999995,
+      "bytes": 76981,
+      "peak_rss": 63979520,
+      "rt_pass": true,
+      "conditions_ok": true,
+      "retried": false,
+      "governor": "ondemand",
+      "temp_c": 57.3,
+      "load": 0.0008695652173912858,
+      "conv_kernels": {
+        "/blocks.0/conv/Conv": "FusedConv",
+        "/blocks.1/conv/Conv_token_1": "QLinearConv",
+        "/blocks.2/conv/Conv": "FusedConv",
+        "/blocks.3/conv/Conv": "FusedConv",
+        "/inp/Conv": "Conv",
+        "/out/Conv": "FusedConv"
+      },
+      "conv_kernel_types": [
+        "Conv",
+        "FusedConv",
+        "QLinearConv"
+      ]
+    }
+  },
+  "pareto": [
+    "causal12-88888",
+    "causal12-fff88",
+    "causal24-88888",
+    "causal36-88888"
+  ]
+}

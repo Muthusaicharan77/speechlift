@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "model": "causal12",
+  "width": 12,
+  "reason": "lowest median RTF among real-time full-INT8: causal12-88888 (0.0467)",
+  "source": {
+    "file": "artifacts/search/ptq/causal12-s8s8.onnx",
+    "sha256": "d8869f7bc3471739514059aecac82a8c63680979d694ec437b52e3dbc9db0b44",
+    "kind": "s8s8"
+  },
+  "fp32": {
+    "file": "artifacts/export/causal12-fp32.onnx",
+    "sha256": "a1c852d44c6e376437bdbecefa1f7da1ce2642f6333d2e4b021098fbbbb09534",
+    "best_step": 11000
+  },
+  "qmin": -128,
+  "qmax": 127,
+  "zero_point": 0,
+  "convs": {
+    "stem": {
+      "node": "/inp/Conv",
+      "input_scale": 0.024791495874524117,
+      "weight_scale": 0.008898082189261913,
+      "output_scale": 0.029125995934009552
+    },
+    "block1": {
+      "node": "/blocks.0/conv/Conv",
+      "input_scale": 0.029125995934009552,
+      "weight_scale": 0.007902205921709538,
+      "output_scale": 0.2870946228504181
+    },
+    "block2": {
+      "node": "/blocks.1/conv/Conv",
+      "input_scale": 0.06413499265909195,
+      "weight_scale": 0.008239883929491043,
+      "output_scale": 0.10992012917995453
+    },
+    "block3": {
+      "node": "/blocks.2/conv/Conv",
+      "input_scale": 0.12183783948421478,
+      "weight_scale": 0.006768466904759407,
+      "output_scale": 0.13676342368125916
+    },
+    "block4": {
+      "node": "/blocks.3/conv/Conv",
+      "input_scale": 0.14466823637485504,
+      "weight_scale": 0.0058458405546844006,
+      "output_scale": 0.19375202059745789
+    },
+    "head": {
+      "node": "/out/Conv",
+      "input_scale": 0.22624413669109344,
+      "weight_scale": 0.0028946015518158674,
+      "output_scale": 0.13273932039737701
+    }
+  }
+}

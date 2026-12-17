@@ -1,0 +1,238 @@
+{
+  "version": 1,
+  "protocol": {
+    "calibration": {
+      "groups": 16,
+      "seconds": 1,
+      "hops_per_clip": 100,
+      "dicts": 1600,
+      "dbr_round_robin": [
+        "dbr-6",
+        "dbr+0",
+        "dbr+6"
+      ],
+      "inputs": [
+        "z",
+        "c0",
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "startup_included": true,
+      "flush_excluded": true
+    },
+    "quantization": {
+      "format": "QDQ",
+      "method": "MinMax",
+      "per_channel": false,
+      "op_types": [
+        "Conv"
+      ],
+      "signed": {
+        "activation_type": "QInt8",
+        "weight_type": "QInt8",
+        "extra_options": {
+          "ActivationSymmetric": true,
+          "WeightSymmetric": true
+        }
+      },
+      "unsigned": {
+        "activation_type": "QUInt8",
+        "weight_type": "QUInt8"
+      },
+      "unsigned_retry_if_loss_db_above": 1.0
+    },
+    "scoring": {
+      "skip_groups": 16,
+      "groups": 32,
+      "dbrs": [
+        "dbr-6",
+        "dbr+0",
+        "dbr+6"
+      ],
+      "metric": "mean SI-SDRi, streamed, output n aligned to input n"
+    }
+  },
+  "dev": {
+    "path": "artifacts/data/dev.npz",
+    "sha256": "028d5f3a995767bcbe211f8049498a1833bb5f0bb294853d5262d459b70af8bd"
+  },
+  "models_json": {
+    "path": "artifacts/export/models.json",
+    "sha256": "7898f90fa88a223108f1fcef8f97d3c59c2b069ca1ec0a752188f409019d451b"
+  },
+  "missing": [],
+  "widths": {
+    "causal12": {
+      "entry": {
+        "id": "causal12",
+        "file": "causal12-fp32.onnx",
+        "width": 12,
+        "sha256": "a1c852d44c6e376437bdbecefa1f7da1ce2642f6333d2e4b021098fbbbb09534",
+        "nodes": {
+          "stem": [
+            "/inp/Conv"
+          ],
+          "block1": [
+            "/blocks.0/conv/Conv"
+          ],
+          "block2": [
+            "/blocks.1/conv/Conv"
+          ],
+          "block3": [
+            "/blocks.2/conv/Conv"
+          ],
+          "block4": [
+            "/blocks.3/conv/Conv"
+          ],
+          "head": [
+            "/out/Conv"
+          ]
+        },
+        "best_step": 11000,
+        "run_steps": 12000,
+        "path": "artifacts/export/causal12-fp32.onnx"
+      },
+      "fp32": {
+        "file": "artifacts/export/causal12-fp32.onnx",
+        "sha256": "a1c852d44c6e376437bdbecefa1f7da1ce2642f6333d2e4b021098fbbbb09534",
+        "si_sdri": 4.850556027589282,
+        "excluded": 0
+      },
+      "calibration_dicts": 1600,
+      "s8s8": {
+        "file": "artifacts/search/ptq/causal12-s8s8.onnx",
+        "sha256": "d8869f7bc3471739514059aecac82a8c63680979d694ec437b52e3dbc9db0b44",
+        "quantized_convs": [
+          "/blocks.0/conv/Conv",
+          "/blocks.1/conv/Conv",
+          "/blocks.2/conv/Conv",
+          "/blocks.3/conv/Conv",
+          "/inp/Conv",
+          "/out/Conv"
+        ],
+        "nonzero_signed_zero_points": [],
+        "executes": true,
+        "error": null,
+        "si_sdri": 4.844502312653781,
+        "excluded": 0,
+        "loss_db": 0.006053714935500665
+      },
+      "int8": "s8s8"
+    },
+    "causal24": {
+      "entry": {
+        "id": "causal24",
+        "file": "causal24-fp32.onnx",
+        "width": 24,
+        "sha256": "e5d8de55b7146012666c840cea5f4977fe3826466e5beb847f56e9d37e329af1",
+        "nodes": {
+          "stem": [
+            "/inp/Conv"
+          ],
+          "block1": [
+            "/blocks.0/conv/Conv"
+          ],
+          "block2": [
+            "/blocks.1/conv/Conv"
+          ],
+          "block3": [
+            "/blocks.2/conv/Conv"
+          ],
+          "block4": [
+            "/blocks.3/conv/Conv"
+          ],
+          "head": [
+            "/out/Conv"
+          ]
+        },
+        "best_step": 11000,
+        "run_steps": 12000,
+        "path": "artifacts/export/causal24-fp32.onnx"
+      },
+      "fp32": {
+        "file": "artifacts/export/causal24-fp32.onnx",
+        "sha256": "e5d8de55b7146012666c840cea5f4977fe3826466e5beb847f56e9d37e329af1",
+        "si_sdri": 5.068116774611981,
+        "excluded": 0
+      },
+      "calibration_dicts": 1600,
+      "s8s8": {
+        "file": "artifacts/search/ptq/causal24-s8s8.onnx",
+        "sha256": "58f81e5a17d918812292405ceb88e09e8c55c8bc10c132850af91b54a718a57b",
+        "quantized_convs": [
+          "/blocks.0/conv/Conv",
+          "/blocks.1/conv/Conv",
+          "/blocks.2/conv/Conv",
+          "/blocks.3/conv/Conv",
+          "/inp/Conv",
+          "/out/Conv"
+        ],
+        "nonzero_signed_zero_points": [],
+        "executes": true,
+        "error": null,
+        "si_sdri": 5.028437769592876,
+        "excluded": 0,
+        "loss_db": 0.03967900501910471
+      },
+      "int8": "s8s8"
+    },
+    "causal36": {
+      "entry": {
+        "id": "causal36",
+        "file": "causal36-fp32.onnx",
+        "width": 36,
+        "sha256": "5d1752d5fea4b5bc6b4c71dd07c1b05cb0e703cd1212b21fbb099c95953e5495",
+        "nodes": {
+          "stem": [
+            "/inp/Conv"
+          ],
+          "block1": [
+            "/blocks.0/conv/Conv"
+          ],
+          "block2": [
+            "/blocks.1/conv/Conv"
+          ],
+          "block3": [
+            "/blocks.2/conv/Conv"
+          ],
+          "block4": [
+            "/blocks.3/conv/Conv"
+          ],
+          "head": [
+            "/out/Conv"
+          ]
+        },
+        "best_step": 12000,
+        "run_steps": 12000,
+        "path": "artifacts/export/causal36-fp32.onnx"
+      },
+      "fp32": {
+        "file": "artifacts/export/causal36-fp32.onnx",
+        "sha256": "5d1752d5fea4b5bc6b4c71dd07c1b05cb0e703cd1212b21fbb099c95953e5495",
+        "si_sdri": 5.644762176748334,
+        "excluded": 0
+      },
+      "calibration_dicts": 1600,
+      "s8s8": {
+        "file": "artifacts/search/ptq/causal36-s8s8.onnx",
+        "sha256": "b4bb0e1ca58c5c4ea9e0c5c43601cf0b6a52b345d0650f9fdde8f69d29f79eea",
+        "quantized_convs": [
+          "/blocks.0/conv/Conv",
+          "/blocks.1/conv/Conv",
+          "/blocks.2/conv/Conv",
+          "/blocks.3/conv/Conv",
+          "/inp/Conv",
+          "/out/Conv"
+        ],
+        "nonzero_signed_zero_points": [],
+        "executes": true,
+        "error": null,
+        "si_sdri": 5.679164632935204,
+        "excluded": 0,
+        "loss_db": -0.03440245618686966
+      },
+      "int8": "s8s8"
+    }
+  }
+}
