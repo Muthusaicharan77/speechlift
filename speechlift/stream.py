@@ -47,9 +47,6 @@ from speechlift import dsp
 
 SR = 16000
 HOP, N_FFT, N_BINS = dsp.HOP, dsp.N_FFT, dsp.N_BINS
-DILATIONS = (1, 2, 4, 8)
-INPUTS = ["z", "c0", "c1", "c2", "c3"]
-OUTPUTS = ["mask", "n0", "n1", "n2", "n3"]
 GAIN_LIMIT = 12.0
 SUBTYPES = ("PCM_16", "PCM_24", "FLOAT")
 FORMATS = ("WAV", "WAVEX")
@@ -89,10 +86,10 @@ class Stream:
         self.session = None if model_path is None else make_session(model_path)
         if self.session is not None:
             shape = {i.name: i.shape for i in self.session.get_inputs()}
-            width = int(shape["c0"][1])
-            self._cache_shapes = [(1, width, N_BINS, 2 * d) for d in DILATIONS]
+            self._cache_shapes = [tuple(shape[f"c{k}"]) for k in range(len(shape) - 1)]
         else:
             self._cache_shapes = []
+        self._outputs = ["mask", *(f"n{k}" for k in range(len(self._cache_shapes)))]
         self._z = np.zeros((1, 1, N_BINS, 1), np.float32)
         self._frame = np.zeros(N_FFT, np.float64)
         self._tail = np.zeros(HOP, np.float64)
@@ -113,7 +110,7 @@ class Stream:
         self._z[0, 0, :, 0] = z
         for k, c in enumerate(self.caches):
             self._feed[f"c{k}"] = c
-        mask, *self.caches = self.session.run(OUTPUTS, self._feed)
+        mask, *self.caches = self.session.run(self._outputs, self._feed)
         return mask.reshape(N_BINS)
 
     def push(self, hop) -> np.ndarray:

@@ -7,11 +7,6 @@
 namespace speechlift {
 namespace {
 
-constexpr std::array<const char*, 1 + kCaches> kInputs = {"z", "c0", "c1", "c2", "c3"};
-constexpr std::array<const char*, 1 + kCaches> kOutputs = {"mask", "n0", "n1", "n2", "n3"};
-
-int64_t cache_frames(int k) { return int64_t{2} << k; }  // 2d for dilation d = 2^k
-
 // Same session as stream.make_session: CPU, one thread, sequential, all graph optimizations.
 Ort::SessionOptions session_options(const std::string& profile_prefix) {
   Ort::SessionOptions options;
@@ -28,7 +23,7 @@ Ort::SessionOptions session_options(const std::string& profile_prefix) {
 Stream::Stream(const std::string& model, const std::string& profile_prefix)
     : env_(ORT_LOGGING_LEVEL_ERROR, "speechlift"),
       session_(env_, model.c_str(), session_options(profile_prefix)) {
-  read_width();
+  read_caches();
   bind_buffers();
   const double pi = std::acos(-1.0);
   for (int i = 0; i < kFft; ++i) {  // rounded to float like dsp.WINDOW
@@ -50,15 +45,34 @@ Stream::~Stream() {
   fftwf_free(spectrum_);
 }
 
-void Stream::read_width() {
+void Stream::read_caches() {
   const auto names = session_.GetInputNames();
-  for (size_t i = 0; i < names.size(); ++i) {
-    if (names[i] != "c0") continue;
-    const auto type = session_.GetInputTypeInfo(i);
-    const auto shape = type.GetTensorTypeAndShapeInfo().GetShape();
-    if (shape.size() == 4 && shape[1] > 0) width_ = static_cast<int>(shape[1]);
+  const auto outputs = session_.GetOutputNames();
+  const auto find = [](const std::vector<std::string>& list, const std::string& name) {
+    const auto it = std::find(list.begin(), list.end(), name);
+    if (it == list.end()) throw std::runtime_error("not a step graph: no tensor " + name);
+    return static_cast<size_t>(it - list.begin());
+  };
+  find(names, "z");
+  find(outputs, "mask");
+  if (names.size() < 2 || names.size() != outputs.size()) {
+    throw std::runtime_error("not a step graph: inputs z, c0.. and outputs mask, n0.. do not pair up");
   }
-  if (width_ == 0) throw std::runtime_error("not a step graph: no input c0 of shape [1, C, 161, 2]");
+  input_names_ = {"z"};
+  output_names_ = {"mask"};
+  for (size_t k = 0; k + 1 < names.size(); ++k) {
+    input_names_.push_back("c" + std::to_string(k));
+    output_names_.push_back("n" + std::to_string(k));
+    find(outputs, output_names_.back());
+    const auto type = session_.GetInputTypeInfo(find(names, input_names_.back()));
+    auto shape = type.GetTensorTypeAndShapeInfo().GetShape();
+    for (const int64_t n : shape) {
+      if (n <= 0) throw std::runtime_error("not a step graph: " + input_names_.back() + " has no fixed shape");
+    }
+    cache_shapes_.push_back(std::move(shape));
+  }
+  for (const auto& name : input_names_) inputs_c_.push_back(name.c_str());
+  for (const auto& name : output_names_) outputs_c_.push_back(name.c_str());
 }
 
 void Stream::bind_buffers() {
@@ -67,16 +81,22 @@ void Stream::bind_buffers() {
   const auto frame = [&](std::array<float, kBins>& buffer) {
     return Ort::Value::CreateTensor<float>(memory, buffer.data(), buffer.size(), frame_shape.data(), 4);
   };
-  const auto cache = [&](int side, int k) {
-    const std::array<int64_t, 4> shape = {1, width_, kBins, cache_frames(k)};
+  const auto cache = [&](int side, size_t k) {
+    const auto& shape = cache_shapes_[k];
     auto& buffer = caches_[side][k];
-    buffer.resize(static_cast<size_t>(width_ * kBins * cache_frames(k)));
-    return Ort::Value::CreateTensor<float>(memory, buffer.data(), buffer.size(), shape.data(), 4);
+    return Ort::Value::CreateTensor<float>(memory, buffer.data(), buffer.size(), shape.data(), shape.size());
   };
+  for (auto& side : caches_) {
+    for (const auto& shape : cache_shapes_) {
+      size_t size = 1;
+      for (const int64_t n : shape) size *= static_cast<size_t>(n);
+      side.emplace_back(size, 0.0f);
+    }
+  }
   for (int side = 0; side < 2; ++side) {
     inputs_[side].push_back(frame(z_));
     outputs_[side].push_back(frame(mask_));
-    for (int k = 0; k < kCaches; ++k) {
+    for (size_t k = 0; k < cache_shapes_.size(); ++k) {
       inputs_[side].push_back(cache(side, k));
       outputs_[side].push_back(cache(1 - side, k));
     }
@@ -100,8 +120,8 @@ bool Stream::push(const float* hop, float* out) {
   fftwf_execute(forward_);
   for (int i = 0; i < kBins; ++i) z_[i] = std::log1p(std::hypot(spectrum_[i][0], spectrum_[i][1]));
 
-  session_.Run(Ort::RunOptions{nullptr}, kInputs.data(), inputs_[side_].data(), kInputs.size(), kOutputs.data(),
-               outputs_[side_].data(), kOutputs.size());
+  session_.Run(Ort::RunOptions{nullptr}, inputs_c_.data(), inputs_[side_].data(), inputs_c_.size(),
+               outputs_c_.data(), outputs_[side_].data(), outputs_c_.size());
   side_ = 1 - side_;
 
   for (int i = 0; i < kBins; ++i) {

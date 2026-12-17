@@ -119,6 +119,83 @@ class MaskNet(nn.Module):
         return torch.sigmoid(self.out(h)), new
 
 
+class _DualPath(nn.Module):
+    """Two residual GRU passes over [B,C,Q,T]: both ways along frequency inside each frame, then forward
+    in time for each frequency band."""
+
+    def __init__(self, channels: int, hidden: int):
+        super().__init__()
+        self.freq_norm, self.time_norm = nn.LayerNorm(channels), nn.LayerNorm(channels)
+        self.freq = nn.GRU(channels, hidden, batch_first=True, bidirectional=True)
+        self.freq_out = nn.Linear(2 * hidden, channels)
+        self.time = nn.GRU(channels, channels, batch_first=True)
+        self.time_out = nn.Linear(channels, channels)
+
+    def forward(self, x, state):
+        """state [1, B*Q, C] -> (out, new state)."""
+        b, c, q, t = x.shape
+        y = x.permute(0, 3, 2, 1).reshape(b * t, q, c)
+        y = y + self.freq_out(self.freq(self.freq_norm(y))[0])
+        y = y.reshape(b, t, q, c).permute(0, 2, 1, 3).reshape(b * q, t, c)
+        h, state = self.time(self.time_norm(y), state)
+        y = y + self.time_out(h)
+        return y.reshape(b, q, t, c).permute(0, 3, 1, 2), state
+
+
+class CRN(nn.Module):
+    """Second-round causal mask net: log1p magnitude [B,1,161,T] -> sigmoid mask [B,1,161,T].
+
+    The input is turned back into a log magnitude with a low floor, so quiet high frequencies stay visible
+    (log1p is almost flat there). Three strided convolutions (161 -> 81 -> 41 -> 21 bands, two frames in
+    time), BLOCKS dual-path GRU blocks that see the whole spectrum and an unlimited past, and a mirrored
+    decoder with skip connections. Nothing looks ahead.
+    """
+
+    SIZES = {"crn48": ((48, 64, 96), 48), "crn64": ((64, 96, 128), 64)}
+    BLOCKS = 2
+    BANDS = (N_BINS, 81, 41, 21)
+    FLOOR = 1e-4
+
+    def __init__(self, size: str):
+        super().__init__()
+        self.ch, hidden = self.SIZES[size]
+        self.causal = True
+        c = (1, *self.ch)
+        self.enc = nn.ModuleList(nn.Conv2d(c[i], c[i + 1], (5 if i == 0 else 3, 2), stride=(2, 1),
+                                           padding=(2 if i == 0 else 1, 0)) for i in range(3))
+        self.mid = nn.ModuleList(_DualPath(self.ch[-1], hidden) for _ in range(self.BLOCKS))
+        self.dec = nn.ModuleList(nn.ConvTranspose2d(2 * self.ch[i], self.ch[max(i - 1, 0)], (3, 1), stride=(2, 1),
+                                                    padding=(1, 0)) for i in (2, 1, 0))
+        self.out = nn.Conv2d(self.ch[0], 1, 1)
+
+    def initial_caches(self, batch: int = 1) -> list[torch.Tensor]:
+        """Zero history: last input frame of each encoder layer, then one GRU state per block."""
+        p = self.out.weight
+        c = (1, *self.ch)
+        return ([torch.zeros(batch, c[i], self.BANDS[i], 1, dtype=p.dtype, device=p.device) for i in range(3)]
+                + [torch.zeros(1, batch * self.BANDS[3], self.ch[-1], dtype=p.dtype, device=p.device)
+                   for _ in range(self.BLOCKS)])
+
+    def step(self, z, caches):
+        """Any number of frames: z [B,1,161,T] and the history before them -> (mask, new history)."""
+        x = 0.2 * torch.log(torch.relu(torch.exp(z) - 1) + self.FLOOR)
+        new, skips = [], []
+        for layer, cache in zip(self.enc, caches):
+            x = torch.cat([cache, x], dim=-1)
+            new.append(x[..., -1:])
+            x = F.elu(layer(x))
+            skips.append(x)
+        for block, state in zip(self.mid, caches[3:]):
+            x, state = block(x, state)
+            new.append(state)
+        for layer in self.dec:
+            x = F.elu(layer(torch.cat([x, skips.pop()], dim=1)))
+        return torch.sigmoid(self.out(x)), new
+
+    def forward(self, z):
+        return self.step(z, self.initial_caches(z.shape[0]))[0]
+
+
 class TasNet(nn.Module):
     """torchaudio ConvTasNet with the spec overrides; [B,1,N] -> dialogue [B,N] (source 0)."""
 
@@ -150,6 +227,8 @@ class Separator(nn.Module):
 
 def build(name: str) -> nn.Module:
     """Separator for one of offline24, causal12, causal24, causal36, tasnet."""
+    if name in CRN.SIZES:
+        return Separator(CRN(name))
     if name not in MODELS:
         raise ValueError(f"unknown model {name!r}; expected one of {', '.join(MODELS)}")
     if name == "tasnet":

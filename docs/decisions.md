@@ -52,3 +52,14 @@ Approved by the owner before any code was written. Anything outside this list is
   last-bit feature differences flip quantization rounding. The README must state this.
 - **Peak RSS (build decision):** read from `VmHWM` of the worker process instead of `getrusage`, because
   `ru_maxrss` carries the parent's peak across `exec`.
+
+## Second model round (approved by the owner on 2026-12-17)
+
+- Reason: on listening to the demo, the owner found that the separated voice is distorted and the background
+  barely reduced. Measured on that clip: 5.0 dB voice loss below 300 Hz, only 2.6 dB background reduction above
+  3 kHz. The spec's network sees 4 frequency bins to each side and 0.3 s of past audio.
+- The model design may differ from the spec: a streaming network with full-band view and longer memory. It must
+  meet the T9 real-time criteria on the Pi 5. The first model stays in the README as the earlier version.
+- At most 8 further GPU hours (inside the 20 h total).
+- Selection uses development data only. The owner listens to development clips first; freezing and the held-out
+  evaluation follow only if the owner finds them clearly better. The README states that the test set was used twice.
