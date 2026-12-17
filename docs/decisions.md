@@ -48,7 +48,7 @@ Approved by the candidate before any code was written. Anything outside this lis
   export also passes if at most 0.1 % of mask values differ by more than 1e-6 (rounding-boundary flips) and
   the waveform error is at most 2e-3. Both numbers are recorded for every export.
 - **INT8 C++/Python parity (build decision):** the 2e-4 limit is asserted on the test signals and is not
-  loosened. It is not a general bound: 8 of 400 extra synthetic renders exceeded it (max 1.0e-3), because
+  loosened. It is not a general bound: in an unrecorded stress check 8 of 400 synthetic renders exceeded it (max 1.0e-3), because
   last-bit feature differences flip quantization rounding. The README must state this.
 - **Peak RSS (build decision):** read from `VmHWM` of the worker process instead of `getrusage`, because
   `ru_maxrss` carries the parent's peak across `exec`.

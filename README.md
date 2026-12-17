@@ -87,8 +87,8 @@ SI-SDR improvement in one-second windows, split at the median dialogue level of 
 | causal12 FP32 | -1.33 [-2.97, 0.23] | 2.03 [1.07, 2.82] |
 | causal12 INT8, QAT | -1.23 [-2.86, 0.33] | 2.04 [1.08, 2.83] |
 
-**The mask models help with loud dialogue and not with quiet dialogue.** All of them have an interval in quiet
-windows that includes zero, and every causal mean is negative. When the dialogue is mixed 6 dB above the
+**The mask models help with loud dialogue and not with quiet dialogue.** For offline24
+and all causal models the interval in quiet windows includes zero, and every causal mean is negative. When the dialogue is mixed 6 dB above the
 background, the two smaller causal models make quiet dialogue measurably worse (causal24:
 -2.04 dB [-3.92, -0.25]). Only Conv-TasNet improves quiet windows. This is the most important
 weakness for a real listener.

@@ -3,7 +3,7 @@
 The trained models and all result tables are in this repository. The intermediate files (`artifacts/`, ignored
 by Git) and the Kaggle notebooks and datasets are not public, so repeating the whole pipeline means running the
 Kaggle stages in your own account. Kaggle stages are `notebooks/run.ipynb` with the named `STAGE`; attach the
-listed inputs, plus a ZIP of this repository as a dataset. Pi commands run from the repository root.
+listed inputs, plus a ZIP of this repository named `speechlift-src.zip` as a dataset. Pi commands run from the repository root.
 
 | # | Where | Step | Inputs | Record |
 |---|---|---|---|---|
