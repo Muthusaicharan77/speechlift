@@ -1,0 +1,8 @@
+# the image needs these files only
+*
+!requirements/pi.lock
+!speechlift/__init__.py
+!speechlift/dsp.py
+!speechlift/stream.py
+!tests/fixtures/causal12-fp32.onnx
+!tests/fixtures/causal12-fp32.json

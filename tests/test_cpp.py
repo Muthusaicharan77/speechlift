@@ -2,6 +2,11 @@
 
 Needs build/cpp/speechlift_cpp (or SPEECHLIFT_CPP=path); without it every test here skips with the build
 command as the reason. With SPEECHLIFT_REQUIRE_CPP=1 (CI) a missing binary is a failure instead.
+
+The 8-bit limit (2e-4) holds for the signals used here, not for every signal: the runner's FFT differs from
+NumPy's in the last bits, and now and then a value on a rounding boundary lands one quantization step apart
+and stays in the caches. The Python path does the same when its features change by one float32 ulp.
+
 Synthetic signals, the committed width-12 fixture and PTQ graphs calibrated on synthetic packs only.
 """
 

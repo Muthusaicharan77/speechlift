@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      ORT_VERSION: 1.26.0
+      ORT_SHA256: 1254da24fb389cf39dc0ff3451ab48301740ffbfcbaf646849df92f80ee92c57
+    steps:
+      - uses: actions/checkout@v4.2.2
+
+      - uses: actions/setup-python@v5.5.0
+        with:
+          python-version: "3.13.5"
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends g++ cmake pkg-config libfftw3-dev libsndfile1-dev
+
+      - name: Install the Pi lock
+        run: |
+          python -m pip install --only-binary=:all: pip==25.2
+          python -m pip install --only-binary=:all: -r requirements/pi.lock
+          python -m pip check
+
+      - name: Fetch the ONNX Runtime SDK
+        run: |
+          mkdir -p vendor/ort
+          curl -fL --retry 3 -o vendor/ort.tgz \
+            "https://github.com/microsoft/onnxruntime/releases/download/v${ORT_VERSION}/onnxruntime-linux-x64-${ORT_VERSION}.tgz"
+          echo "${ORT_SHA256}  vendor/ort.tgz" | sha256sum --check --strict
+          tar -xzf vendor/ort.tgz -C vendor/ort --strip-components=1
+
+      - name: Build the native runner
+        run: |
+          cmake -S cpp -B build/cpp -DCMAKE_BUILD_TYPE=Release -DORT_ROOT="$PWD/vendor/ort"
+          cmake --build build/cpp --parallel 2
+          test "$(build/cpp/ort_smoke)" = "${ORT_VERSION}"
+
+      # Synthetic fixtures only. Torch is not in the Pi lock, so its tests skip and say so; the native
+      # tests may not skip here.
+      - name: Unit tests and C++ parity
+        env:
+          SPEECHLIFT_REQUIRE_CPP: "1"
+        run: python -m unittest discover -s tests -v
+
+      - name: Docker smoke
+        run: |
+          docker build -t speechlift:spec .
+          docker run --rm speechlift:spec --help
+          mkdir smoke
+          python -c "import numpy as np, soundfile as sf; sf.write('smoke/in.wav', 0.1 * np.sin(np.arange(16001) / 9), 16000)"
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/smoke:/audio" speechlift:spec \
+            --model tests/fixtures/causal12-fp32.onnx --input /audio/in.wav --output /audio/out.wav --gain-db 6
+          python -c "import soundfile as sf; i = sf.info('smoke/out.wav'); assert (i.frames, i.samplerate, i.subtype) == (16001, 16000, 'FLOAT'), i"
