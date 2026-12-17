@@ -35,4 +35,5 @@ no deferral of causal36. The timing excludes checkpoint writes and data copy; th
 | train, failed on inputs | V4 | 19.4 s |
 | train, five models | V5 | 3,209.5 s |
 | QAT causal12 | V6 | 286.1 s |
-| **total so far** | | **3,780.0 s = 1.05 h of 20 h** |
+| evaluation | V7 | 258.5 s |
+| **total** | | **4,038.5 s = 1.12 h of 20 h** |

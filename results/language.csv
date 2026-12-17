@@ -1,0 +1,28 @@
+row,id,status,condition,n,groups,excluded_si_sdr,excluded_bg_sdr,si_sdri,si_sdri_lo,si_sdri_hi,bg_sdr,bg_sdr_lo,bg_sdr_hi
+input,input,measured,english,48,12,0,0,0,0,0,0,0,0
+input,input,measured,german,48,12,0,0,0,0,0,0,0,0
+input,input,measured,spanish,48,12,0,0,0,0,0,0,0,0
+oracle,oracle,measured,english,48,12,0,0,12.2413,11.2792,13.1951,12.2785,11.3914,13.2
+oracle,oracle,measured,german,48,12,0,0,12.7792,11.887,13.7057,12.747,11.9012,13.6286
+oracle,oracle,measured,spanish,48,12,0,0,11.8989,10.3972,13.778,12.0256,10.6202,13.7951
+Conv-TasNet,tasnet,measured,english,48,12,0,0,6.649,5.2337,7.7992,7.531,6.439,8.4549
+Conv-TasNet,tasnet,measured,german,48,12,0,0,7.2462,5.7796,8.4421,8.058,7.069,8.9711
+Conv-TasNet,tasnet,measured,spanish,48,12,0,0,6.3808,4.8953,7.8066,7.4053,6.1942,8.5615
+offline24,offline24,measured,english,48,12,0,0,5.0753,4.2796,5.8649,6.266,5.6391,6.8562
+offline24,offline24,measured,german,48,12,0,0,5.5344,4.5951,6.2732,6.5844,5.9413,7.106
+offline24,offline24,measured,spanish,48,12,0,0,5.0183,3.8359,5.9588,6.2655,5.4705,6.9647
+causal24 FP32,causal24-fffff,measured,english,48,12,0,0,4.3306,3.4381,5.1557,5.7303,5.0709,6.3317
+causal24 FP32,causal24-fffff,measured,german,48,12,0,0,4.9665,4.0598,5.7879,6.1785,5.5375,6.7864
+causal24 FP32,causal24-fffff,measured,spanish,48,12,0,0,3.9573,2.8741,4.8068,5.4599,4.7648,6.0425
+width-matched FP32 (causal36),causal36-fffff,measured,english,48,12,0,0,4.6827,3.8599,5.4467,6.0065,5.3983,6.5764
+width-matched FP32 (causal36),causal36-fffff,measured,german,48,12,0,0,5.157,4.2219,5.9887,6.346,5.6836,6.9696
+width-matched FP32 (causal36),causal36-fffff,measured,spanish,48,12,0,0,4.1865,3.0879,5.1167,5.6444,4.9053,6.3285
+width-matched FP32 (causal12),causal12-fffff,measured,english,48,12,0,0,4.2753,3.4481,5.0528,5.6639,5.0721,6.2237
+width-matched FP32 (causal12),causal12-fffff,measured,german,48,12,0,0,4.9248,4.105,5.6824,6.1298,5.571,6.6939
+width-matched FP32 (causal12),causal12-fffff,measured,spanish,48,12,0,0,3.7772,2.5867,4.6425,5.3339,4.6191,5.8998
+full PTQ,causal36-88888,measured,english,48,12,0,0,4.7204,3.9048,5.4874,6.035,5.4235,6.6037
+full PTQ,causal36-88888,measured,german,48,12,0,0,5.1945,4.2801,6.0126,6.3727,5.7118,6.9962
+full PTQ,causal36-88888,measured,spanish,48,12,0,0,4.2199,3.1189,5.1533,5.6719,4.9303,6.3577
+QAT,causal12-qat,measured,english,48,12,0,0,4.2685,3.4469,5.0496,5.6573,5.0677,6.218
+QAT,causal12-qat,measured,german,48,12,0,0,4.9097,4.0953,5.6696,6.112,5.5514,6.6777
+QAT,causal12-qat,measured,spanish,48,12,0,0,3.78,2.602,4.6368,5.3309,4.6238,5.8896

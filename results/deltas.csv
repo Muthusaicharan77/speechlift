@@ -1,0 +1,9 @@
+row,id,fp32_id,status,dbr,n,groups,excluded_si_sdr,excluded_bg_sdr,si_sdri_delta,si_sdri_delta_lo,si_sdri_delta_hi,bg_sdr_delta,bg_sdr_delta_lo,bg_sdr_delta_hi
+full PTQ,causal36-88888,causal36-fffff,measured,all,576,192,0,0,0.0228,0.009,0.0373,0.0095,0.0004,0.0183
+full PTQ,causal36-88888,causal36-fffff,measured,-6,192,192,0,0,0.0159,-0.0026,0.0359,-0.0091,-0.0206,0.0024
+full PTQ,causal36-88888,causal36-fffff,measured,+0,192,192,0,0,0.0226,0.0077,0.0381,0.0131,0.003,0.0227
+full PTQ,causal36-88888,causal36-fffff,measured,+6,192,192,0,0,0.03,0.0147,0.0447,0.0243,0.0108,0.0367
+QAT,causal12-qat,causal12-fffff,measured,all,576,192,0,0,0.003,-0.0098,0.0134,-0.0007,-0.0119,0.008
+QAT,causal12-qat,causal12-fffff,measured,-6,192,192,0,0,-0.0167,-0.0457,0.0066,-0.0255,-0.0502,-0.0079
+QAT,causal12-qat,causal12-fffff,measured,+0,192,192,0,0,-0.0016,-0.0126,0.0089,-0.0027,-0.0113,0.0053
+QAT,causal12-qat,causal12-fffff,measured,+6,192,192,0,0,0.0273,0.0194,0.0348,0.0262,0.0198,0.0323

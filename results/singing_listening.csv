@@ -1,0 +1,9 @@
+variant,pick,id,group,leakage_db,output_ratio_db
+causal36-88888,highest leakage,challenge:singing:12:0,vocalset-male2,-2.804,-5.1113
+causal36-88888,highest leakage,challenge:singing:09:0,vocalset-male7,-4.7861,-5.2674
+causal36-88888,highest leakage,challenge:singing:02:0,vocalset-male6,-4.913,-5.4406
+causal36-88888,highest leakage,challenge:singing:00:0,vocalset-male4,-5.838,-6.9212
+causal36-88888,random,challenge:singing:02:1,vocalset-male6,-6.6085,-7.2098
+causal36-88888,random,challenge:singing:02:0,vocalset-male6,-4.913,-5.4406
+causal36-88888,random,challenge:singing:09:0,vocalset-male7,-4.7861,-5.2674
+causal36-88888,random,challenge:singing:10:1,vocalset-male8,-11.9273,-9.8206

@@ -1,0 +1,577 @@
+variant,id,dbr,group,condition,pair,output_ratio_db,leakage_db
+input,challenge:background-only:00:0,,vocalset-male4,background only,00:0,0,
+input,challenge:singing:00:0,,vocalset-male4,singing,00:0,0,0.0460195598
+input,challenge:background-only:00:1,,vocalset-male4,background only,00:1,0,
+input,challenge:singing:00:1,,vocalset-male4,singing,00:1,0,-0.022691714
+input,challenge:background-only:01:0,,vocalset-male11,background only,01:0,0,
+input,challenge:singing:01:0,,vocalset-male11,singing,01:0,0,-0.0129171898
+input,challenge:background-only:01:1,,vocalset-male11,background only,01:1,0,
+input,challenge:singing:01:1,,vocalset-male11,singing,01:1,0,-0.0639940711
+input,challenge:background-only:02:0,,vocalset-male6,background only,02:0,0,
+input,challenge:singing:02:0,,vocalset-male6,singing,02:0,0,-0.0104018309
+input,challenge:background-only:02:1,,vocalset-male6,background only,02:1,0,
+input,challenge:singing:02:1,,vocalset-male6,singing,02:1,0,0.0637385485
+input,challenge:background-only:03:0,,vocalset-female4,background only,03:0,0,
+input,challenge:singing:03:0,,vocalset-female4,singing,03:0,0,0.08399369
+input,challenge:background-only:03:1,,vocalset-female4,background only,03:1,0,
+input,challenge:singing:03:1,,vocalset-female4,singing,03:1,0,-0.125248509
+input,challenge:background-only:04:0,,vocalset-male9,background only,04:0,0,
+input,challenge:singing:04:0,,vocalset-male9,singing,04:0,0,-0.0118029023
+input,challenge:background-only:04:1,,vocalset-male9,background only,04:1,0,
+input,challenge:singing:04:1,,vocalset-male9,singing,04:1,0,0.0538033718
+input,challenge:background-only:05:0,,vocalset-female8,background only,05:0,0,
+input,challenge:singing:05:0,,vocalset-female8,singing,05:0,0,0.0249108237
+input,challenge:background-only:05:1,,vocalset-female8,background only,05:1,0,
+input,challenge:singing:05:1,,vocalset-female8,singing,05:1,0,-0.00211460032
+input,challenge:background-only:06:0,,vocalset-male10,background only,06:0,0,
+input,challenge:singing:06:0,,vocalset-male10,singing,06:0,0,-0.0176722199
+input,challenge:background-only:06:1,,vocalset-male10,background only,06:1,0,
+input,challenge:singing:06:1,,vocalset-male10,singing,06:1,0,-0.0306999683
+input,challenge:background-only:07:0,,vocalset-female3,background only,07:0,0,
+input,challenge:singing:07:0,,vocalset-female3,singing,07:0,0,0.0159819241
+input,challenge:background-only:07:1,,vocalset-female3,background only,07:1,0,
+input,challenge:singing:07:1,,vocalset-female3,singing,07:1,0,-0.0149817605
+input,challenge:background-only:08:0,,vocalset-female2,background only,08:0,0,
+input,challenge:singing:08:0,,vocalset-female2,singing,08:0,0,0.0107147581
+input,challenge:background-only:08:1,,vocalset-female2,background only,08:1,0,
+input,challenge:singing:08:1,,vocalset-female2,singing,08:1,0,-0.0247504409
+input,challenge:background-only:09:0,,vocalset-male7,background only,09:0,0,
+input,challenge:singing:09:0,,vocalset-male7,singing,09:0,0,-0.144272735
+input,challenge:background-only:09:1,,vocalset-male7,background only,09:1,0,
+input,challenge:singing:09:1,,vocalset-male7,singing,09:1,0,0.0500397812
+input,challenge:background-only:10:0,,vocalset-male8,background only,10:0,0,
+input,challenge:singing:10:0,,vocalset-male8,singing,10:0,0,-0.0473482179
+input,challenge:background-only:10:1,,vocalset-male8,background only,10:1,0,
+input,challenge:singing:10:1,,vocalset-male8,singing,10:1,0,0.0654606332
+input,challenge:background-only:11:0,,vocalset-female5,background only,11:0,0,
+input,challenge:singing:11:0,,vocalset-female5,singing,11:0,0,0.0256203089
+input,challenge:background-only:11:1,,vocalset-female5,background only,11:1,0,
+input,challenge:singing:11:1,,vocalset-female5,singing,11:1,0,-0.100443728
+input,challenge:background-only:12:0,,vocalset-male2,background only,12:0,0,
+input,challenge:singing:12:0,,vocalset-male2,singing,12:0,0,-0.000857277616
+input,challenge:background-only:12:1,,vocalset-male2,background only,12:1,0,
+input,challenge:singing:12:1,,vocalset-male2,singing,12:1,0,-0.0300108675
+input,challenge:background-only:13:0,,vocalset-male1,background only,13:0,0,
+input,challenge:singing:13:0,,vocalset-male1,singing,13:0,0,0.153856745
+input,challenge:background-only:13:1,,vocalset-male1,background only,13:1,0,
+input,challenge:singing:13:1,,vocalset-male1,singing,13:1,0,0.0431666331
+input,challenge:background-only:14:0,,vocalset-female7,background only,14:0,0,
+input,challenge:singing:14:0,,vocalset-female7,singing,14:0,0,-0.00606978369
+input,challenge:background-only:14:1,,vocalset-female7,background only,14:1,0,
+input,challenge:singing:14:1,,vocalset-female7,singing,14:1,0,0.0639020917
+input,challenge:background-only:15:0,,vocalset-male5,background only,15:0,0,
+input,challenge:singing:15:0,,vocalset-male5,singing,15:0,0,0.00152087929
+input,challenge:background-only:15:1,,vocalset-male5,background only,15:1,0,
+input,challenge:singing:15:1,,vocalset-male5,singing,15:1,0,-0.0979263564
+oracle,challenge:background-only:00:0,,vocalset-male4,background only,00:0,-136.012834,
+oracle,challenge:singing:00:0,,vocalset-male4,singing,00:0,-139.046144,-136.012834
+oracle,challenge:background-only:00:1,,vocalset-male4,background only,00:1,-130.456018,
+oracle,challenge:singing:00:1,,vocalset-male4,singing,00:1,-133.454972,-130.456018
+oracle,challenge:background-only:01:0,,vocalset-male11,background only,01:0,-138.755758,
+oracle,challenge:singing:01:0,,vocalset-male11,singing,01:0,-141.759599,-138.755758
+oracle,challenge:background-only:01:1,,vocalset-male11,background only,01:1,-125.964362,
+oracle,challenge:singing:01:1,,vocalset-male11,singing,01:1,-128.942665,-125.964362
+oracle,challenge:background-only:02:0,,vocalset-male6,background only,02:0,-130.466994,
+oracle,challenge:singing:02:0,,vocalset-male6,singing,02:0,-133.472093,-130.466994
+oracle,challenge:background-only:02:1,,vocalset-male6,background only,02:1,-136.629553,
+oracle,challenge:singing:02:1,,vocalset-male6,singing,02:1,-139.671722,-136.629553
+oracle,challenge:background-only:03:0,,vocalset-female4,background only,03:0,-131.664753,
+oracle,challenge:singing:03:0,,vocalset-female4,singing,03:0,-134.71705,-131.664753
+oracle,challenge:background-only:03:1,,vocalset-female4,background only,03:1,-136.577971,
+oracle,challenge:singing:03:1,,vocalset-female4,singing,03:1,-139.525647,-136.577971
+oracle,challenge:background-only:04:0,,vocalset-male9,background only,04:0,-136.197677,
+oracle,challenge:singing:04:0,,vocalset-male9,singing,04:0,-139.202075,-136.197677
+oracle,challenge:background-only:04:1,,vocalset-male9,background only,04:1,-132.01699,
+oracle,challenge:singing:04:1,,vocalset-male9,singing,04:1,-135.054192,-132.01699
+oracle,challenge:background-only:05:0,,vocalset-female8,background only,05:0,-134.726453,
+oracle,challenge:singing:05:0,,vocalset-female8,singing,05:0,-137.749208,-134.726453
+oracle,challenge:background-only:05:1,,vocalset-female8,background only,05:1,-135.328164,
+oracle,challenge:singing:05:1,,vocalset-female8,singing,05:1,-138.337407,-135.328164
+oracle,challenge:background-only:06:0,,vocalset-male10,background only,06:0,-132.949011,
+oracle,challenge:singing:06:0,,vocalset-male10,singing,06:0,-135.950475,-132.949011
+oracle,challenge:background-only:06:1,,vocalset-male10,background only,06:1,-133.922279,
+oracle,challenge:singing:06:1,,vocalset-male10,singing,06:1,-136.917229,-133.922279
+oracle,challenge:background-only:07:0,,vocalset-female3,background only,07:0,-140.619557,
+oracle,challenge:singing:07:0,,vocalset-female3,singing,07:0,-143.637848,-140.619557
+oracle,challenge:background-only:07:1,,vocalset-female3,background only,07:1,-132.957908,
+oracle,challenge:singing:07:1,,vocalset-female3,singing,07:1,-135.960717,-132.957908
+oracle,challenge:background-only:08:0,,vocalset-female2,background only,08:0,-133.340816,
+oracle,challenge:singing:08:0,,vocalset-female2,singing,08:0,-136.356473,-133.340816
+oracle,challenge:background-only:08:1,,vocalset-female2,background only,08:1,-142.635466,
+oracle,challenge:singing:08:1,,vocalset-female2,singing,08:1,-145.633391,-142.635466
+oracle,challenge:background-only:09:0,,vocalset-male7,background only,09:0,-137.383594,
+oracle,challenge:singing:09:0,,vocalset-male7,singing,09:0,-140.321758,-137.383594
+oracle,challenge:background-only:09:1,,vocalset-male7,background only,09:1,-141.570368,
+oracle,challenge:singing:09:1,,vocalset-male7,singing,09:1,-144.605688,-141.570368
+oracle,challenge:background-only:10:0,,vocalset-male8,background only,10:0,-133.882948,
+oracle,challenge:singing:10:0,,vocalset-male8,singing,10:0,-136.869574,-133.882948
+oracle,challenge:background-only:10:1,,vocalset-male8,background only,10:1,-133.886191,
+oracle,challenge:singing:10:1,,vocalset-male8,singing,10:1,-136.929221,-133.886191
+oracle,challenge:background-only:11:0,,vocalset-female5,background only,11:0,-132.582395,
+oracle,challenge:singing:11:0,,vocalset-female5,singing,11:0,-135.605505,-132.582395
+oracle,challenge:background-only:11:1,,vocalset-female5,background only,11:1,-132.110859,
+oracle,challenge:singing:11:1,,vocalset-female5,singing,11:1,-135.070937,-132.110859
+oracle,challenge:background-only:12:0,,vocalset-male2,background only,12:0,-137.178039,
+oracle,challenge:singing:12:0,,vocalset-male2,singing,12:0,-140.18791,-137.178039
+oracle,challenge:background-only:12:1,,vocalset-male2,background only,12:1,-133.466327,
+oracle,challenge:singing:12:1,,vocalset-male2,singing,12:1,-136.461621,-133.466327
+oracle,challenge:background-only:13:0,,vocalset-male1,background only,13:0,-136.731232,
+oracle,challenge:singing:13:0,,vocalset-male1,singing,13:0,-139.81846,-136.731232
+oracle,challenge:background-only:13:1,,vocalset-male1,background only,13:1,-141.473156,
+oracle,challenge:singing:13:1,,vocalset-male1,singing,13:1,-144.50504,-141.473156
+oracle,challenge:background-only:14:0,,vocalset-female7,background only,14:0,-136.707005,
+oracle,challenge:singing:14:0,,vocalset-female7,singing,14:0,-139.71427,-136.707005
+oracle,challenge:background-only:14:1,,vocalset-female7,background only,14:1,-130.617097,
+oracle,challenge:singing:14:1,,vocalset-female7,singing,14:1,-133.659348,-130.617097
+oracle,challenge:background-only:15:0,,vocalset-male5,background only,15:0,-140.91981,
+oracle,challenge:singing:15:0,,vocalset-male5,singing,15:0,-143.93087,-140.91981
+oracle,challenge:background-only:15:1,,vocalset-male5,background only,15:1,-135.448183,
+oracle,challenge:singing:15:1,,vocalset-male5,singing,15:1,-138.40952,-135.448183
+tasnet,challenge:background-only:00:0,,vocalset-male4,background only,00:0,-27.7091117,
+tasnet,challenge:singing:00:0,,vocalset-male4,singing,00:0,-5.28938705,-3.90460165
+tasnet,challenge:background-only:00:1,,vocalset-male4,background only,00:1,-21.7312176,
+tasnet,challenge:singing:00:1,,vocalset-male4,singing,00:1,-4.86768869,-3.71068054
+tasnet,challenge:background-only:01:0,,vocalset-male11,background only,01:0,-37.1749708,
+tasnet,challenge:singing:01:0,,vocalset-male11,singing,01:0,-16.2067977,-22.7787102
+tasnet,challenge:background-only:01:1,,vocalset-male11,background only,01:1,-14.7239625,
+tasnet,challenge:singing:01:1,,vocalset-male11,singing,01:1,-4.51063026,-2.12042388
+tasnet,challenge:background-only:02:0,,vocalset-male6,background only,02:0,-14.3133611,
+tasnet,challenge:singing:02:0,,vocalset-male6,singing,02:0,-3.35959123,-0.810199456
+tasnet,challenge:background-only:02:1,,vocalset-male6,background only,02:1,-11.6359347,
+tasnet,challenge:singing:02:1,,vocalset-male6,singing,02:1,-8.91805195,-9.51251856
+tasnet,challenge:background-only:03:0,,vocalset-female4,background only,03:0,-16.7491505,
+tasnet,challenge:singing:03:0,,vocalset-female4,singing,03:0,-6.74803424,-6.4185197
+tasnet,challenge:background-only:03:1,,vocalset-female4,background only,03:1,-19.7780934,
+tasnet,challenge:singing:03:1,,vocalset-female4,singing,03:1,-34.3453668,-73.9705595
+tasnet,challenge:background-only:04:0,,vocalset-male9,background only,04:0,-9.19262401,
+tasnet,challenge:singing:04:0,,vocalset-male9,singing,04:0,-9.70405927,-13.8256142
+tasnet,challenge:background-only:04:1,,vocalset-male9,background only,04:1,-12.4102931,
+tasnet,challenge:singing:04:1,,vocalset-male9,singing,04:1,-20.2045234,-29.6330843
+tasnet,challenge:background-only:05:0,,vocalset-female8,background only,05:0,-13.001939,
+tasnet,challenge:singing:05:0,,vocalset-female8,singing,05:0,-18.5553543,-38.3982612
+tasnet,challenge:background-only:05:1,,vocalset-female8,background only,05:1,-28.3954331,
+tasnet,challenge:singing:05:1,,vocalset-female8,singing,05:1,-26.5098115,-47.240624
+tasnet,challenge:background-only:06:0,,vocalset-male10,background only,06:0,-31.1309465,
+tasnet,challenge:singing:06:0,,vocalset-male10,singing,06:0,-6.7713413,-6.08886295
+tasnet,challenge:background-only:06:1,,vocalset-male10,background only,06:1,-25.2344479,
+tasnet,challenge:singing:06:1,,vocalset-male10,singing,06:1,-14.364934,-19.6195168
+tasnet,challenge:background-only:07:0,,vocalset-female3,background only,07:0,-35.4203484,
+tasnet,challenge:singing:07:0,,vocalset-female3,singing,07:0,-41.1841601,-68.3844728
+tasnet,challenge:background-only:07:1,,vocalset-female3,background only,07:1,-31.6998826,
+tasnet,challenge:singing:07:1,,vocalset-female3,singing,07:1,-28.6715535,-45.6403898
+tasnet,challenge:background-only:08:0,,vocalset-female2,background only,08:0,-20.4148488,
+tasnet,challenge:singing:08:0,,vocalset-female2,singing,08:0,-29.3399194,-43.6003608
+tasnet,challenge:background-only:08:1,,vocalset-female2,background only,08:1,-45.871192,
+tasnet,challenge:singing:08:1,,vocalset-female2,singing,08:1,-32.5983868,-48.8727603
+tasnet,challenge:background-only:09:0,,vocalset-male7,background only,09:0,-16.4633402,
+tasnet,challenge:singing:09:0,,vocalset-male7,singing,09:0,-9.85646812,-11.8084776
+tasnet,challenge:background-only:09:1,,vocalset-male7,background only,09:1,-37.8934707,
+tasnet,challenge:singing:09:1,,vocalset-male7,singing,09:1,-11.7887959,-13.2718464
+tasnet,challenge:background-only:10:0,,vocalset-male8,background only,10:0,-40.0671519,
+tasnet,challenge:singing:10:0,,vocalset-male8,singing,10:0,-20.9676795,-26.0944867
+tasnet,challenge:background-only:10:1,,vocalset-male8,background only,10:1,-20.1285696,
+tasnet,challenge:singing:10:1,,vocalset-male8,singing,10:1,-6.87914567,-6.00400441
+tasnet,challenge:background-only:11:0,,vocalset-female5,background only,11:0,-22.5250969,
+tasnet,challenge:singing:11:0,,vocalset-female5,singing,11:0,-19.019396,-24.4061217
+tasnet,challenge:background-only:11:1,,vocalset-female5,background only,11:1,-14.0885977,
+tasnet,challenge:singing:11:1,,vocalset-female5,singing,11:1,-16.1352263,-21.17118
+tasnet,challenge:background-only:12:0,,vocalset-male2,background only,12:0,-22.4871861,
+tasnet,challenge:singing:12:0,,vocalset-male2,singing,12:0,-3.89978593,-1.17317776
+tasnet,challenge:background-only:12:1,,vocalset-male2,background only,12:1,-22.0527854,
+tasnet,challenge:singing:12:1,,vocalset-male2,singing,12:1,-4.21533896,-2.37405004
+tasnet,challenge:background-only:13:0,,vocalset-male1,background only,13:0,-25.3779959,
+tasnet,challenge:singing:13:0,,vocalset-male1,singing,13:0,-8.21721375,-8.40786727
+tasnet,challenge:background-only:13:1,,vocalset-male1,background only,13:1,-42.4390866,
+tasnet,challenge:singing:13:1,,vocalset-male1,singing,13:1,-3.43907404,-0.843774267
+tasnet,challenge:background-only:14:0,,vocalset-female7,background only,14:0,-16.6059991,
+tasnet,challenge:singing:14:0,,vocalset-female7,singing,14:0,-20.3757096,-35.2343228
+tasnet,challenge:background-only:14:1,,vocalset-female7,background only,14:1,-18.0904893,
+tasnet,challenge:singing:14:1,,vocalset-female7,singing,14:1,-17.2669458,-23.8260065
+tasnet,challenge:background-only:15:0,,vocalset-male5,background only,15:0,-26.2271308,
+tasnet,challenge:singing:15:0,,vocalset-male5,singing,15:0,-24.6422279,-34.9050168
+tasnet,challenge:background-only:15:1,,vocalset-male5,background only,15:1,-25.5396531,
+tasnet,challenge:singing:15:1,,vocalset-male5,singing,15:1,-11.3212517,-12.445623
+offline24,challenge:background-only:00:0,,vocalset-male4,background only,00:0,-27.7102605,
+offline24,challenge:singing:00:0,,vocalset-male4,singing,00:0,-7.42218852,-6.78502165
+offline24,challenge:background-only:00:1,,vocalset-male4,background only,00:1,-20.7019705,
+offline24,challenge:singing:00:1,,vocalset-male4,singing,00:1,-10.3514943,-11.7858023
+offline24,challenge:background-only:01:0,,vocalset-male11,background only,01:0,-16.6787309,
+offline24,challenge:singing:01:0,,vocalset-male11,singing,01:0,-9.73598726,-10.6349181
+offline24,challenge:background-only:01:1,,vocalset-male11,background only,01:1,-4.82088583,
+offline24,challenge:singing:01:1,,vocalset-male11,singing,01:1,-6.48126135,-12.2298501
+offline24,challenge:background-only:02:0,,vocalset-male6,background only,02:0,-6.76961593,
+offline24,challenge:singing:02:0,,vocalset-male6,singing,02:0,-6.77010087,-7.97911118
+offline24,challenge:background-only:02:1,,vocalset-male6,background only,02:1,-10.8335235,
+offline24,challenge:singing:02:1,,vocalset-male6,singing,02:1,-8.43706941,-9.13962895
+offline24,challenge:background-only:03:0,,vocalset-female4,background only,03:0,-11.1721561,
+offline24,challenge:singing:03:0,,vocalset-female4,singing,03:0,-8.7702575,-12.2981081
+offline24,challenge:background-only:03:1,,vocalset-female4,background only,03:1,-16.0299782,
+offline24,challenge:singing:03:1,,vocalset-female4,singing,03:1,-15.674507,-20.5660002
+offline24,challenge:background-only:04:0,,vocalset-male9,background only,04:0,-8.82023128,
+offline24,challenge:singing:04:0,,vocalset-male9,singing,04:0,-12.1896422,-29.269751
+offline24,challenge:background-only:04:1,,vocalset-male9,background only,04:1,-25.9408693,
+offline24,challenge:singing:04:1,,vocalset-male9,singing,04:1,-21.9563788,-29.2064837
+offline24,challenge:background-only:05:0,,vocalset-female8,background only,05:0,-21.3194572,
+offline24,challenge:singing:05:0,,vocalset-female8,singing,05:0,-23.951612,-37.952654
+offline24,challenge:background-only:05:1,,vocalset-female8,background only,05:1,-12.0781363,
+offline24,challenge:singing:05:1,,vocalset-female8,singing,05:1,-15.2546616,-28.9565497
+offline24,challenge:background-only:06:0,,vocalset-male10,background only,06:0,-9.1093473,
+offline24,challenge:singing:06:0,,vocalset-male10,singing,06:0,-6.90000914,-7.8707965
+offline24,challenge:background-only:06:1,,vocalset-male10,background only,06:1,-20.665961,
+offline24,challenge:singing:06:1,,vocalset-male10,singing,06:1,-15.8382059,-19.2407949
+offline24,challenge:background-only:07:0,,vocalset-female3,background only,07:0,-25.2981564,
+offline24,challenge:singing:07:0,,vocalset-female3,singing,07:0,-21.7606289,-26.4833553
+offline24,challenge:background-only:07:1,,vocalset-female3,background only,07:1,-19.59082,
+offline24,challenge:singing:07:1,,vocalset-female3,singing,07:1,-22.643076,-35.2871418
+offline24,challenge:background-only:08:0,,vocalset-female2,background only,08:0,-3.41412633,
+offline24,challenge:singing:08:0,,vocalset-female2,singing,08:0,-6.29833538,-23.4448863
+offline24,challenge:background-only:08:1,,vocalset-female2,background only,08:1,-16.7441803,
+offline24,challenge:singing:08:1,,vocalset-female2,singing,08:1,-13.0346988,-14.5866977
+offline24,challenge:background-only:09:0,,vocalset-male7,background only,09:0,-14.6184546,
+offline24,challenge:singing:09:0,,vocalset-male7,singing,09:0,-5.63078981,-4.85917875
+offline24,challenge:background-only:09:1,,vocalset-male7,background only,09:1,-18.4378303,
+offline24,challenge:singing:09:1,,vocalset-male7,singing,09:1,-16.367769,-25.3973578
+offline24,challenge:background-only:10:0,,vocalset-male8,background only,10:0,-13.0292941,
+offline24,challenge:singing:10:0,,vocalset-male8,singing,10:0,-13.2832169,-21.8952908
+offline24,challenge:background-only:10:1,,vocalset-male8,background only,10:1,-12.8392442,
+offline24,challenge:singing:10:1,,vocalset-male8,singing,10:1,-9.34427892,-11.938404
+offline24,challenge:background-only:11:0,,vocalset-female5,background only,11:0,-19.2208101,
+offline24,challenge:singing:11:0,,vocalset-female5,singing,11:0,-22.2251159,-47.1724538
+offline24,challenge:background-only:11:1,,vocalset-female5,background only,11:1,-18.8393787,
+offline24,challenge:singing:11:1,,vocalset-female5,singing,11:1,-15.6847019,-20.4532867
+offline24,challenge:background-only:12:0,,vocalset-male2,background only,12:0,-15.4973719,
+offline24,challenge:singing:12:0,,vocalset-male2,singing,12:0,-5.43462997,-3.88027174
+offline24,challenge:background-only:12:1,,vocalset-male2,background only,12:1,-8.81821271,
+offline24,challenge:singing:12:1,,vocalset-male2,singing,12:1,-7.052031,-8.0186752
+offline24,challenge:background-only:13:0,,vocalset-male1,background only,13:0,-21.3725057,
+offline24,challenge:singing:13:0,,vocalset-male1,singing,13:0,-12.5023218,-14.0118612
+offline24,challenge:background-only:13:1,,vocalset-male1,background only,13:1,-12.2164988,
+offline24,challenge:singing:13:1,,vocalset-male1,singing,13:1,-7.60114701,-6.88173529
+offline24,challenge:background-only:14:0,,vocalset-female7,background only,14:0,-27.3609041,
+offline24,challenge:singing:14:0,,vocalset-female7,singing,14:0,-9.49405457,-8.89063703
+offline24,challenge:background-only:14:1,,vocalset-female7,background only,14:1,-26.1869961,
+offline24,challenge:singing:14:1,,vocalset-female7,singing,14:1,-23.719747,-37.2343031
+offline24,challenge:background-only:15:0,,vocalset-male5,background only,15:0,-13.6634159,
+offline24,challenge:singing:15:0,,vocalset-male5,singing,15:0,-16.8117132,-33.118834
+offline24,challenge:background-only:15:1,,vocalset-male5,background only,15:1,-11.2611794,
+offline24,challenge:singing:15:1,,vocalset-male5,singing,15:1,-9.78128687,-11.4618498
+causal24-fffff,challenge:background-only:00:0,,vocalset-male4,background only,00:0,-24.0683871,
+causal24-fffff,challenge:singing:00:0,,vocalset-male4,singing,00:0,-8.11897695,-7.46329494
+causal24-fffff,challenge:background-only:00:1,,vocalset-male4,background only,00:1,-21.043038,
+causal24-fffff,challenge:singing:00:1,,vocalset-male4,singing,00:1,-10.8023829,-12.2890446
+causal24-fffff,challenge:background-only:01:0,,vocalset-male11,background only,01:0,-12.1888054,
+causal24-fffff,challenge:singing:01:0,,vocalset-male11,singing,01:0,-10.2917696,-12.5689978
+causal24-fffff,challenge:background-only:01:1,,vocalset-male11,background only,01:1,-3.66726888,
+causal24-fffff,challenge:singing:01:1,,vocalset-male11,singing,01:1,-5.35414491,-9.54877527
+causal24-fffff,challenge:background-only:02:0,,vocalset-male6,background only,02:0,-8.25735637,
+causal24-fffff,challenge:singing:02:0,,vocalset-male6,singing,02:0,-7.95537364,-8.83191209
+causal24-fffff,challenge:background-only:02:1,,vocalset-male6,background only,02:1,-11.2123946,
+causal24-fffff,challenge:singing:02:1,,vocalset-male6,singing,02:1,-8.43471703,-8.8272643
+causal24-fffff,challenge:background-only:03:0,,vocalset-female4,background only,03:0,-11.5705029,
+causal24-fffff,challenge:singing:03:0,,vocalset-female4,singing,03:0,-7.97798388,-9.17012026
+causal24-fffff,challenge:background-only:03:1,,vocalset-female4,background only,03:1,-13.2406202,
+causal24-fffff,challenge:singing:03:1,,vocalset-female4,singing,03:1,-14.2420645,-20.9695649
+causal24-fffff,challenge:background-only:04:0,,vocalset-male9,background only,04:0,-8.56746655,
+causal24-fffff,challenge:singing:04:0,,vocalset-male9,singing,04:0,-12.1607515,-36.7741525
+causal24-fffff,challenge:background-only:04:1,,vocalset-male9,background only,04:1,-21.698403,
+causal24-fffff,challenge:singing:04:1,,vocalset-male9,singing,04:1,-19.6492934,-26.7814068
+causal24-fffff,challenge:background-only:05:0,,vocalset-female8,background only,05:0,-20.7296372,
+causal24-fffff,challenge:singing:05:0,,vocalset-female8,singing,05:0,-23.5307936,-37.6605464
+causal24-fffff,challenge:background-only:05:1,,vocalset-female8,background only,05:1,-8.86171175,
+causal24-fffff,challenge:singing:05:1,,vocalset-female8,singing,05:1,-11.6945486,-26.4488481
+causal24-fffff,challenge:background-only:06:0,,vocalset-male10,background only,06:0,-8.69225668,
+causal24-fffff,challenge:singing:06:0,,vocalset-male10,singing,06:0,-7.51257411,-8.89740964
+causal24-fffff,challenge:background-only:06:1,,vocalset-male10,background only,06:1,-20.3881625,
+causal24-fffff,challenge:singing:06:1,,vocalset-male10,singing,06:1,-18.6492796,-22.7594679
+causal24-fffff,challenge:background-only:07:0,,vocalset-female3,background only,07:0,-20.6605482,
+causal24-fffff,challenge:singing:07:0,,vocalset-female3,singing,07:0,-24.1803441,-36.849537
+causal24-fffff,challenge:background-only:07:1,,vocalset-female3,background only,07:1,-21.0035306,
+causal24-fffff,challenge:singing:07:1,,vocalset-female3,singing,07:1,-23.6747078,-40.1221335
+causal24-fffff,challenge:background-only:08:0,,vocalset-female2,background only,08:0,-3.33289093,
+causal24-fffff,challenge:singing:08:0,,vocalset-female2,singing,08:0,-6.04232436,-20.5011969
+causal24-fffff,challenge:background-only:08:1,,vocalset-female2,background only,08:1,-17.2034946,
+causal24-fffff,challenge:singing:08:1,,vocalset-female2,singing,08:1,-12.573107,-14.768956
+causal24-fffff,challenge:background-only:09:0,,vocalset-male7,background only,09:0,-9.47961899,
+causal24-fffff,challenge:singing:09:0,,vocalset-male7,singing,09:0,-5.63866625,-5.81467888
+causal24-fffff,challenge:background-only:09:1,,vocalset-male7,background only,09:1,-12.3964794,
+causal24-fffff,challenge:singing:09:1,,vocalset-male7,singing,09:1,-15.5888122,-25.0326633
+causal24-fffff,challenge:background-only:10:0,,vocalset-male8,background only,10:0,-10.1778968,
+causal24-fffff,challenge:singing:10:0,,vocalset-male8,singing,10:0,-12.8337211,-26.457374
+causal24-fffff,challenge:background-only:10:1,,vocalset-male8,background only,10:1,-13.1349274,
+causal24-fffff,challenge:singing:10:1,,vocalset-male8,singing,10:1,-11.1853966,-14.4069283
+causal24-fffff,challenge:background-only:11:0,,vocalset-female5,background only,11:0,-14.3663692,
+causal24-fffff,challenge:singing:11:0,,vocalset-female5,singing,11:0,-17.1068226,-39.7577991
+causal24-fffff,challenge:background-only:11:1,,vocalset-female5,background only,11:1,-16.0765067,
+causal24-fffff,challenge:singing:11:1,,vocalset-female5,singing,11:1,-15.8356799,-21.4887885
+causal24-fffff,challenge:background-only:12:0,,vocalset-male2,background only,12:0,-16.6053139,
+causal24-fffff,challenge:singing:12:0,,vocalset-male2,singing,12:0,-5.8647079,-4.09482508
+causal24-fffff,challenge:background-only:12:1,,vocalset-male2,background only,12:1,-10.3174172,
+causal24-fffff,challenge:singing:12:1,,vocalset-male2,singing,12:1,-7.036612,-7.8222506
+causal24-fffff,challenge:background-only:13:0,,vocalset-male1,background only,13:0,-20.4017034,
+causal24-fffff,challenge:singing:13:0,,vocalset-male1,singing,13:0,-14.1424023,-16.2687692
+causal24-fffff,challenge:background-only:13:1,,vocalset-male1,background only,13:1,-11.7074529,
+causal24-fffff,challenge:singing:13:1,,vocalset-male1,singing,13:1,-8.461927,-7.88678713
+causal24-fffff,challenge:background-only:14:0,,vocalset-female7,background only,14:0,-28.3172904,
+causal24-fffff,challenge:singing:14:0,,vocalset-female7,singing,14:0,-10.9195158,-11.5503595
+causal24-fffff,challenge:background-only:14:1,,vocalset-female7,background only,14:1,-24.8411725,
+causal24-fffff,challenge:singing:14:1,,vocalset-female7,singing,14:1,-25.9622879,-38.7109735
+causal24-fffff,challenge:background-only:15:0,,vocalset-male5,background only,15:0,-14.8338171,
+causal24-fffff,challenge:singing:15:0,,vocalset-male5,singing,15:0,-19.0530631,-36.9131552
+causal24-fffff,challenge:background-only:15:1,,vocalset-male5,background only,15:1,-7.62437112,
+causal24-fffff,challenge:singing:15:1,,vocalset-male5,singing,15:1,-7.71546404,-11.5121281
+causal36-fffff,challenge:background-only:00:0,,vocalset-male4,background only,00:0,-22.8939867,
+causal36-fffff,challenge:singing:00:0,,vocalset-male4,singing,00:0,-7.04616763,-6.01281524
+causal36-fffff,challenge:background-only:00:1,,vocalset-male4,background only,00:1,-19.932465,
+causal36-fffff,challenge:singing:00:1,,vocalset-male4,singing,00:1,-9.47799839,-10.0977697
+causal36-fffff,challenge:background-only:01:0,,vocalset-male11,background only,01:0,-12.7121708,
+causal36-fffff,challenge:singing:01:0,,vocalset-male11,singing,01:0,-9.603557,-11.7484722
+causal36-fffff,challenge:background-only:01:1,,vocalset-male11,background only,01:1,-3.45020268,
+causal36-fffff,challenge:singing:01:1,,vocalset-male11,singing,01:1,-4.60397264,-7.79884322
+causal36-fffff,challenge:background-only:02:0,,vocalset-male6,background only,02:0,-7.0564445,
+causal36-fffff,challenge:singing:02:0,,vocalset-male6,singing,02:0,-5.62499376,-5.21462464
+causal36-fffff,challenge:background-only:02:1,,vocalset-male6,background only,02:1,-10.1974857,
+causal36-fffff,challenge:singing:02:1,,vocalset-male6,singing,02:1,-7.58662734,-7.16341658
+causal36-fffff,challenge:background-only:03:0,,vocalset-female4,background only,03:0,-13.2714908,
+causal36-fffff,challenge:singing:03:0,,vocalset-female4,singing,03:0,-6.8409047,-7.23564388
+causal36-fffff,challenge:background-only:03:1,,vocalset-female4,background only,03:1,-13.1027341,
+causal36-fffff,challenge:singing:03:1,,vocalset-female4,singing,03:1,-14.3107799,-21.7944354
+causal36-fffff,challenge:background-only:04:0,,vocalset-male9,background only,04:0,-7.49276016,
+causal36-fffff,challenge:singing:04:0,,vocalset-male9,singing,04:0,-10.8818989,-35.5823133
+causal36-fffff,challenge:background-only:04:1,,vocalset-male9,background only,04:1,-19.3161764,
+causal36-fffff,challenge:singing:04:1,,vocalset-male9,singing,04:1,-18.7257622,-29.9560415
+causal36-fffff,challenge:background-only:05:0,,vocalset-female8,background only,05:0,-17.5457723,
+causal36-fffff,challenge:singing:05:0,,vocalset-female8,singing,05:0,-20.2541965,-38.1316051
+causal36-fffff,challenge:background-only:05:1,,vocalset-female8,background only,05:1,-8.60564904,
+causal36-fffff,challenge:singing:05:1,,vocalset-female8,singing,05:1,-11.3348945,-25.5569745
+causal36-fffff,challenge:background-only:06:0,,vocalset-male10,background only,06:0,-7.2885485,
+causal36-fffff,challenge:singing:06:0,,vocalset-male10,singing,06:0,-6.27317789,-7.18451702
+causal36-fffff,challenge:background-only:06:1,,vocalset-male10,background only,06:1,-19.2904358,
+causal36-fffff,challenge:singing:06:1,,vocalset-male10,singing,06:1,-15.642158,-19.0420212
+causal36-fffff,challenge:background-only:07:0,,vocalset-female3,background only,07:0,-19.8804932,
+causal36-fffff,challenge:singing:07:0,,vocalset-female3,singing,07:0,-23.2210666,-39.0027791
+causal36-fffff,challenge:background-only:07:1,,vocalset-female3,background only,07:1,-18.8312716,
+causal36-fffff,challenge:singing:07:1,,vocalset-female3,singing,07:1,-21.2876597,-39.1100308
+causal36-fffff,challenge:background-only:08:0,,vocalset-female2,background only,08:0,-3.60257647,
+causal36-fffff,challenge:singing:08:0,,vocalset-female2,singing,08:0,-6.2339603,-19.7188724
+causal36-fffff,challenge:background-only:08:1,,vocalset-female2,background only,08:1,-17.9846016,
+causal36-fffff,challenge:singing:08:1,,vocalset-female2,singing,08:1,-13.8663687,-18.2263494
+causal36-fffff,challenge:background-only:09:0,,vocalset-male7,background only,09:0,-10.5662523,
+causal36-fffff,challenge:singing:09:0,,vocalset-male7,singing,09:0,-5.36524493,-4.88218421
+causal36-fffff,challenge:background-only:09:1,,vocalset-male7,background only,09:1,-12.776599,
+causal36-fffff,challenge:singing:09:1,,vocalset-male7,singing,09:1,-15.2253246,-26.6215605
+causal36-fffff,challenge:background-only:10:0,,vocalset-male8,background only,10:0,-10.7785613,
+causal36-fffff,challenge:singing:10:0,,vocalset-male8,singing,10:0,-13.1822237,-24.9324922
+causal36-fffff,challenge:background-only:10:1,,vocalset-male8,background only,10:1,-13.2504233,
+causal36-fffff,challenge:singing:10:1,,vocalset-male8,singing,10:1,-9.96438656,-12.3057584
+causal36-fffff,challenge:background-only:11:0,,vocalset-female5,background only,11:0,-13.2299076,
+causal36-fffff,challenge:singing:11:0,,vocalset-female5,singing,11:0,-15.7957892,-36.6931496
+causal36-fffff,challenge:background-only:11:1,,vocalset-female5,background only,11:1,-13.4793557,
+causal36-fffff,challenge:singing:11:1,,vocalset-female5,singing,11:1,-13.1376191,-17.8359326
+causal36-fffff,challenge:background-only:12:0,,vocalset-male2,background only,12:0,-24.5005499,
+causal36-fffff,challenge:singing:12:0,,vocalset-male2,singing,12:0,-5.23905624,-3.00068614
+causal36-fffff,challenge:background-only:12:1,,vocalset-male2,background only,12:1,-10.577055,
+causal36-fffff,challenge:singing:12:1,,vocalset-male2,singing,12:1,-6.38166758,-6.5791219
+causal36-fffff,challenge:background-only:13:0,,vocalset-male1,background only,13:0,-18.3787759,
+causal36-fffff,challenge:singing:13:0,,vocalset-male1,singing,13:0,-12.6128554,-14.540719
+causal36-fffff,challenge:background-only:13:1,,vocalset-male1,background only,13:1,-13.3347883,
+causal36-fffff,challenge:singing:13:1,,vocalset-male1,singing,13:1,-9.22466433,-9.0748736
+causal36-fffff,challenge:background-only:14:0,,vocalset-female7,background only,14:0,-25.8711936,
+causal36-fffff,challenge:singing:14:0,,vocalset-female7,singing,14:0,-11.3967988,-11.764
+causal36-fffff,challenge:background-only:14:1,,vocalset-female7,background only,14:1,-22.0482682,
+causal36-fffff,challenge:singing:14:1,,vocalset-female7,singing,14:1,-23.0796266,-35.5223058
+causal36-fffff,challenge:background-only:15:0,,vocalset-male5,background only,15:0,-16.3106233,
+causal36-fffff,challenge:singing:15:0,,vocalset-male5,singing,15:0,-20.4808963,-36.3006427
+causal36-fffff,challenge:background-only:15:1,,vocalset-male5,background only,15:1,-8.45768625,
+causal36-fffff,challenge:singing:15:1,,vocalset-male5,singing,15:1,-7.10450379,-9.10664511
+causal12-fffff,challenge:background-only:00:0,,vocalset-male4,background only,00:0,-21.9782053,
+causal12-fffff,challenge:singing:00:0,,vocalset-male4,singing,00:0,-7.83489397,-7.08000225
+causal12-fffff,challenge:background-only:00:1,,vocalset-male4,background only,00:1,-20.3831097,
+causal12-fffff,challenge:singing:00:1,,vocalset-male4,singing,00:1,-10.3231135,-11.2072811
+causal12-fffff,challenge:background-only:01:0,,vocalset-male11,background only,01:0,-12.2642862,
+causal12-fffff,challenge:singing:01:0,,vocalset-male11,singing,01:0,-8.81205059,-9.51929123
+causal12-fffff,challenge:background-only:01:1,,vocalset-male11,background only,01:1,-4.12701088,
+causal12-fffff,challenge:singing:01:1,,vocalset-male11,singing,01:1,-5.70851896,-9.90726047
+causal12-fffff,challenge:background-only:02:0,,vocalset-male6,background only,02:0,-7.01357164,
+causal12-fffff,challenge:singing:02:0,,vocalset-male6,singing,02:0,-7.89020411,-11.1564849
+causal12-fffff,challenge:background-only:02:1,,vocalset-male6,background only,02:1,-9.93950409,
+causal12-fffff,challenge:singing:02:1,,vocalset-male6,singing,02:1,-8.59080692,-9.7177443
+causal12-fffff,challenge:background-only:03:0,,vocalset-female4,background only,03:0,-11.3251965,
+causal12-fffff,challenge:singing:03:0,,vocalset-female4,singing,03:0,-7.04691071,-7.92117974
+causal12-fffff,challenge:background-only:03:1,,vocalset-female4,background only,03:1,-11.3797623,
+causal12-fffff,challenge:singing:03:1,,vocalset-female4,singing,03:1,-12.6757788,-18.9176358
+causal12-fffff,challenge:background-only:04:0,,vocalset-male9,background only,04:0,-8.22734612,
+causal12-fffff,challenge:singing:04:0,,vocalset-male9,singing,04:0,-11.405226,-28.0114483
+causal12-fffff,challenge:background-only:04:1,,vocalset-male9,background only,04:1,-21.3877797,
+causal12-fffff,challenge:singing:04:1,,vocalset-male9,singing,04:1,-18.8235658,-26.4881467
+causal12-fffff,challenge:background-only:05:0,,vocalset-female8,background only,05:0,-18.3298725,
+causal12-fffff,challenge:singing:05:0,,vocalset-female8,singing,05:0,-19.8783203,-30.8636011
+causal12-fffff,challenge:background-only:05:1,,vocalset-female8,background only,05:1,-8.27685085,
+causal12-fffff,challenge:singing:05:1,,vocalset-female8,singing,05:1,-10.7699701,-22.773448
+causal12-fffff,challenge:background-only:06:0,,vocalset-male10,background only,06:0,-6.82252111,
+causal12-fffff,challenge:singing:06:0,,vocalset-male10,singing,06:0,-6.89610948,-9.1207663
+causal12-fffff,challenge:background-only:06:1,,vocalset-male10,background only,06:1,-16.2658974,
+causal12-fffff,challenge:singing:06:1,,vocalset-male10,singing,06:1,-17.158403,-21.3781248
+causal12-fffff,challenge:background-only:07:0,,vocalset-female3,background only,07:0,-19.8620592,
+causal12-fffff,challenge:singing:07:0,,vocalset-female3,singing,07:0,-20.9085987,-26.6506543
+causal12-fffff,challenge:background-only:07:1,,vocalset-female3,background only,07:1,-20.2005432,
+causal12-fffff,challenge:singing:07:1,,vocalset-female3,singing,07:1,-21.4921118,-33.2442917
+causal12-fffff,challenge:background-only:08:0,,vocalset-female2,background only,08:0,-3.34200913,
+causal12-fffff,challenge:singing:08:0,,vocalset-female2,singing,08:0,-6.08449238,-20.1585357
+causal12-fffff,challenge:background-only:08:1,,vocalset-female2,background only,08:1,-14.6069569,
+causal12-fffff,challenge:singing:08:1,,vocalset-female2,singing,08:1,-9.83696663,-10.6854448
+causal12-fffff,challenge:background-only:09:0,,vocalset-male7,background only,09:0,-6.93732493,
+causal12-fffff,challenge:singing:09:0,,vocalset-male7,singing,09:0,-4.4022281,-4.57809099
+causal12-fffff,challenge:background-only:09:1,,vocalset-male7,background only,09:1,-11.7076532,
+causal12-fffff,challenge:singing:09:1,,vocalset-male7,singing,09:1,-14.1391928,-22.0251968
+causal12-fffff,challenge:background-only:10:0,,vocalset-male8,background only,10:0,-9.15460764,
+causal12-fffff,challenge:singing:10:0,,vocalset-male8,singing,10:0,-11.6890089,-22.6818319
+causal12-fffff,challenge:background-only:10:1,,vocalset-male8,background only,10:1,-13.2711783,
+causal12-fffff,challenge:singing:10:1,,vocalset-male8,singing,10:1,-12.7295379,-16.9102132
+causal12-fffff,challenge:background-only:11:0,,vocalset-female5,background only,11:0,-14.0979143,
+causal12-fffff,challenge:singing:11:0,,vocalset-female5,singing,11:0,-16.8230476,-39.3693787
+causal12-fffff,challenge:background-only:11:1,,vocalset-female5,background only,11:1,-13.482062,
+causal12-fffff,challenge:singing:11:1,,vocalset-female5,singing,11:1,-14.0476539,-19.5745383
+causal12-fffff,challenge:background-only:12:0,,vocalset-male2,background only,12:0,-14.254197,
+causal12-fffff,challenge:singing:12:0,,vocalset-male2,singing,12:0,-6.07590967,-4.8491796
+causal12-fffff,challenge:background-only:12:1,,vocalset-male2,background only,12:1,-9.4972928,
+causal12-fffff,challenge:singing:12:1,,vocalset-male2,singing,12:1,-6.46856621,-7.00157022
+causal12-fffff,challenge:background-only:13:0,,vocalset-male1,background only,13:0,-17.6740989,
+causal12-fffff,challenge:singing:13:0,,vocalset-male1,singing,13:0,-14.0804031,-15.996689
+causal12-fffff,challenge:background-only:13:1,,vocalset-male1,background only,13:1,-10.4104768,
+causal12-fffff,challenge:singing:13:1,,vocalset-male1,singing,13:1,-7.61602828,-6.83451923
+causal12-fffff,challenge:background-only:14:0,,vocalset-female7,background only,14:0,-24.0756709,
+causal12-fffff,challenge:singing:14:0,,vocalset-female7,singing,14:0,-10.596363,-10.8842065
+causal12-fffff,challenge:background-only:14:1,,vocalset-female7,background only,14:1,-23.496483,
+causal12-fffff,challenge:singing:14:1,,vocalset-female7,singing,14:1,-22.8811153,-38.2764095
+causal12-fffff,challenge:background-only:15:0,,vocalset-male5,background only,15:0,-13.6396187,
+causal12-fffff,challenge:singing:15:0,,vocalset-male5,singing,15:0,-16.5599742,-31.1045036
+causal12-fffff,challenge:background-only:15:1,,vocalset-male5,background only,15:1,-7.63375793,
+causal12-fffff,challenge:singing:15:1,,vocalset-male5,singing,15:1,-7.2731555,-9.66644154
+causal36-88888,challenge:background-only:00:0,,vocalset-male4,background only,00:0,-22.4552257,
+causal36-88888,challenge:singing:00:0,,vocalset-male4,singing,00:0,-6.92115965,-5.83804439
+causal36-88888,challenge:background-only:00:1,,vocalset-male4,background only,00:1,-20.2701998,
+causal36-88888,challenge:singing:00:1,,vocalset-male4,singing,00:1,-9.39731965,-9.87737726
+causal36-88888,challenge:background-only:01:0,,vocalset-male11,background only,01:0,-12.7486087,
+causal36-88888,challenge:singing:01:0,,vocalset-male11,singing,01:0,-9.46334556,-11.399084
+causal36-88888,challenge:background-only:01:1,,vocalset-male11,background only,01:1,-3.71736455,
+causal36-88888,challenge:singing:01:1,,vocalset-male11,singing,01:1,-4.88433361,-8.33265428
+causal36-88888,challenge:background-only:02:0,,vocalset-male6,background only,02:0,-7.02531523,
+causal36-88888,challenge:singing:02:0,,vocalset-male6,singing,02:0,-5.44064939,-4.91296886
+causal36-88888,challenge:background-only:02:1,,vocalset-male6,background only,02:1,-10.0757389,
+causal36-88888,challenge:singing:02:1,,vocalset-male6,singing,02:1,-7.209799,-6.60846671
+causal36-88888,challenge:background-only:03:0,,vocalset-female4,background only,03:0,-13.1520702,
+causal36-88888,challenge:singing:03:0,,vocalset-female4,singing,03:0,-6.78750361,-7.1460411
+causal36-88888,challenge:background-only:03:1,,vocalset-female4,background only,03:1,-12.9297105,
+causal36-88888,challenge:singing:03:1,,vocalset-female4,singing,03:1,-13.9250493,-20.9169462
+causal36-88888,challenge:background-only:04:0,,vocalset-male9,background only,04:0,-7.53315269,
+causal36-88888,challenge:singing:04:0,,vocalset-male9,singing,04:0,-10.8650614,-35.3916075
+causal36-88888,challenge:background-only:04:1,,vocalset-male9,background only,04:1,-19.700637,
+causal36-88888,challenge:singing:04:1,,vocalset-male9,singing,04:1,-18.6761588,-29.5127638
+causal36-88888,challenge:background-only:05:0,,vocalset-female8,background only,05:0,-17.3028064,
+causal36-88888,challenge:singing:05:0,,vocalset-female8,singing,05:0,-19.9913394,-37.4807681
+causal36-88888,challenge:background-only:05:1,,vocalset-female8,background only,05:1,-8.69318101,
+causal36-88888,challenge:singing:05:1,,vocalset-female8,singing,05:1,-11.3935759,-25.5904627
+causal36-88888,challenge:background-only:06:0,,vocalset-male10,background only,06:0,-7.27858923,
+causal36-88888,challenge:singing:06:0,,vocalset-male10,singing,06:0,-6.18721769,-6.97942001
+causal36-88888,challenge:background-only:06:1,,vocalset-male10,background only,06:1,-19.8369872,
+causal36-88888,challenge:singing:06:1,,vocalset-male10,singing,06:1,-15.0972618,-18.1901963
+causal36-88888,challenge:background-only:07:0,,vocalset-female3,background only,07:0,-19.9880751,
+causal36-88888,challenge:singing:07:0,,vocalset-female3,singing,07:0,-23.2739385,-38.6237905
+causal36-88888,challenge:background-only:07:1,,vocalset-female3,background only,07:1,-19.0161475,
+causal36-88888,challenge:singing:07:1,,vocalset-female3,singing,07:1,-21.4324307,-39.0714806
+causal36-88888,challenge:background-only:08:0,,vocalset-female2,background only,08:0,-3.60248512,
+causal36-88888,challenge:singing:08:0,,vocalset-female2,singing,08:0,-6.18334298,-19.1172228
+causal36-88888,challenge:background-only:08:1,,vocalset-female2,background only,08:1,-17.9897985,
+causal36-88888,challenge:singing:08:1,,vocalset-female2,singing,08:1,-13.6662677,-17.8424191
+causal36-88888,challenge:background-only:09:0,,vocalset-male7,background only,09:0,-10.5367434,
+causal36-88888,challenge:singing:09:0,,vocalset-male7,singing,09:0,-5.26742835,-4.7860981
+causal36-88888,challenge:background-only:09:1,,vocalset-male7,background only,09:1,-12.7487452,
+causal36-88888,challenge:singing:09:1,,vocalset-male7,singing,09:1,-15.0887657,-25.8529965
+causal36-88888,challenge:background-only:10:0,,vocalset-male8,background only,10:0,-10.8963728,
+causal36-88888,challenge:singing:10:0,,vocalset-male8,singing,10:0,-13.2024989,-24.3917386
+causal36-88888,challenge:background-only:10:1,,vocalset-male8,background only,10:1,-13.3486555,
+causal36-88888,challenge:singing:10:1,,vocalset-male8,singing,10:1,-9.82064747,-11.9273494
+causal36-88888,challenge:background-only:11:0,,vocalset-female5,background only,11:0,-13.4793308,
+causal36-88888,challenge:singing:11:0,,vocalset-female5,singing,11:0,-16.0401359,-36.3619656
+causal36-88888,challenge:background-only:11:1,,vocalset-female5,background only,11:1,-13.4826833,
+causal36-88888,challenge:singing:11:1,,vocalset-female5,singing,11:1,-12.7787641,-16.9497661
+causal36-88888,challenge:background-only:12:0,,vocalset-male2,background only,12:0,-25.0486534,
+causal36-88888,challenge:singing:12:0,,vocalset-male2,singing,12:0,-5.11129371,-2.80396568
+causal36-88888,challenge:background-only:12:1,,vocalset-male2,background only,12:1,-10.5807226,
+causal36-88888,challenge:singing:12:1,,vocalset-male2,singing,12:1,-6.28557579,-6.36581682
+causal36-88888,challenge:background-only:13:0,,vocalset-male1,background only,13:0,-18.0795163,
+causal36-88888,challenge:singing:13:0,,vocalset-male1,singing,13:0,-12.2990292,-14.0537125
+causal36-88888,challenge:background-only:13:1,,vocalset-male1,background only,13:1,-13.5358267,
+causal36-88888,challenge:singing:13:1,,vocalset-male1,singing,13:1,-8.97099242,-8.62937706
+causal36-88888,challenge:background-only:14:0,,vocalset-female7,background only,14:0,-25.2718831,
+causal36-88888,challenge:singing:14:0,,vocalset-female7,singing,14:0,-11.1890676,-11.5777731
+causal36-88888,challenge:background-only:14:1,,vocalset-female7,background only,14:1,-22.0840905,
+causal36-88888,challenge:singing:14:1,,vocalset-female7,singing,14:1,-22.7134954,-34.6554514
+causal36-88888,challenge:background-only:15:0,,vocalset-male5,background only,15:0,-16.3708014,
+causal36-88888,challenge:singing:15:0,,vocalset-male5,singing,15:0,-20.4784095,-35.8887132
+causal36-88888,challenge:background-only:15:1,,vocalset-male5,background only,15:1,-8.33883091,
+causal36-88888,challenge:singing:15:1,,vocalset-male5,singing,15:1,-7.00108807,-8.84162841
+causal12-qat,challenge:background-only:00:0,,vocalset-male4,background only,00:0,-21.6205775,
+causal12-qat,challenge:singing:00:0,,vocalset-male4,singing,00:0,-7.74471342,-6.95606485
+causal12-qat,challenge:background-only:00:1,,vocalset-male4,background only,00:1,-19.7734892,
+causal12-qat,challenge:singing:00:1,,vocalset-male4,singing,00:1,-10.1710977,-10.9380755
+causal12-qat,challenge:background-only:01:0,,vocalset-male11,background only,01:0,-12.1340699,
+causal12-qat,challenge:singing:01:0,,vocalset-male11,singing,01:0,-8.82771583,-9.49744769
+causal12-qat,challenge:background-only:01:1,,vocalset-male11,background only,01:1,-4.23127859,
+causal12-qat,challenge:singing:01:1,,vocalset-male11,singing,01:1,-5.7748861,-9.89659454
+causal12-qat,challenge:background-only:02:0,,vocalset-male6,background only,02:0,-7.03967564,
+causal12-qat,challenge:singing:02:0,,vocalset-male6,singing,02:0,-7.7889688,-10.9027517
+causal12-qat,challenge:background-only:02:1,,vocalset-male6,background only,02:1,-9.8525561,
+causal12-qat,challenge:singing:02:1,,vocalset-male6,singing,02:1,-8.50444919,-9.53372077
+causal12-qat,challenge:background-only:03:0,,vocalset-female4,background only,03:0,-11.2601256,
+causal12-qat,challenge:singing:03:0,,vocalset-female4,singing,03:0,-6.98652708,-7.77440515
+causal12-qat,challenge:background-only:03:1,,vocalset-female4,background only,03:1,-11.1376966,
+causal12-qat,challenge:singing:03:1,,vocalset-female4,singing,03:1,-12.4663321,-18.8708959
+causal12-qat,challenge:background-only:04:0,,vocalset-male9,background only,04:0,-8.16120159,
+causal12-qat,challenge:singing:04:0,,vocalset-male9,singing,04:0,-11.3357057,-27.5126973
+causal12-qat,challenge:background-only:04:1,,vocalset-male9,background only,04:1,-20.9636066,
+causal12-qat,challenge:singing:04:1,,vocalset-male9,singing,04:1,-18.5602292,-26.1147972
+causal12-qat,challenge:background-only:05:0,,vocalset-female8,background only,05:0,-18.1693708,
+causal12-qat,challenge:singing:05:0,,vocalset-female8,singing,05:0,-19.4506531,-30.1948183
+causal12-qat,challenge:background-only:05:1,,vocalset-female8,background only,05:1,-8.30021442,
+causal12-qat,challenge:singing:05:1,,vocalset-female8,singing,05:1,-10.7355335,-22.4306943
+causal12-qat,challenge:background-only:06:0,,vocalset-male10,background only,06:0,-6.8318937,
+causal12-qat,challenge:singing:06:0,,vocalset-male10,singing,06:0,-6.83777191,-8.97022877
+causal12-qat,challenge:background-only:06:1,,vocalset-male10,background only,06:1,-16.0523571,
+causal12-qat,challenge:singing:06:1,,vocalset-male10,singing,06:1,-16.8835654,-20.8636991
+causal12-qat,challenge:background-only:07:0,,vocalset-female3,background only,07:0,-19.9554857,
+causal12-qat,challenge:singing:07:0,,vocalset-female3,singing,07:0,-20.704013,-26.3497119
+causal12-qat,challenge:background-only:07:1,,vocalset-female3,background only,07:1,-20.0255877,
+causal12-qat,challenge:singing:07:1,,vocalset-female3,singing,07:1,-21.3240549,-32.9940717
+causal12-qat,challenge:background-only:08:0,,vocalset-female2,background only,08:0,-3.33814401,
+causal12-qat,challenge:singing:08:0,,vocalset-female2,singing,08:0,-6.05939061,-19.8927684
+causal12-qat,challenge:background-only:08:1,,vocalset-female2,background only,08:1,-14.500748,
+causal12-qat,challenge:singing:08:1,,vocalset-female2,singing,08:1,-9.63945168,-10.3959845
+causal12-qat,challenge:background-only:09:0,,vocalset-male7,background only,09:0,-6.89860946,
+causal12-qat,challenge:singing:09:0,,vocalset-male7,singing,09:0,-4.33616719,-4.5318999
+causal12-qat,challenge:background-only:09:1,,vocalset-male7,background only,09:1,-11.6936047,
+causal12-qat,challenge:singing:09:1,,vocalset-male7,singing,09:1,-13.9390631,-21.4816722
+causal12-qat,challenge:background-only:10:0,,vocalset-male8,background only,10:0,-9.19281464,
+causal12-qat,challenge:singing:10:0,,vocalset-male8,singing,10:0,-11.6394886,-22.2713737
+causal12-qat,challenge:background-only:10:1,,vocalset-male8,background only,10:1,-13.1112993,
+causal12-qat,challenge:singing:10:1,,vocalset-male8,singing,10:1,-12.5690953,-16.5714714
+causal12-qat,challenge:background-only:11:0,,vocalset-female5,background only,11:0,-14.0885162,
+causal12-qat,challenge:singing:11:0,,vocalset-female5,singing,11:0,-16.7783682,-38.6645125
+causal12-qat,challenge:background-only:11:1,,vocalset-female5,background only,11:1,-13.3241335,
+causal12-qat,challenge:singing:11:1,,vocalset-female5,singing,11:1,-13.8416032,-19.0258469
+causal12-qat,challenge:background-only:12:0,,vocalset-male2,background only,12:0,-13.3730361,
+causal12-qat,challenge:singing:12:0,,vocalset-male2,singing,12:0,-5.97634911,-4.81110432
+causal12-qat,challenge:background-only:12:1,,vocalset-male2,background only,12:1,-9.41011374,
+causal12-qat,challenge:singing:12:1,,vocalset-male2,singing,12:1,-6.36361892,-6.79281024
+causal12-qat,challenge:background-only:13:0,,vocalset-male1,background only,13:0,-17.3539455,
+causal12-qat,challenge:singing:13:0,,vocalset-male1,singing,13:0,-13.950139,-15.8024326
+causal12-qat,challenge:background-only:13:1,,vocalset-male1,background only,13:1,-10.4159837,
+causal12-qat,challenge:singing:13:1,,vocalset-male1,singing,13:1,-7.4996998,-6.69441973
+causal12-qat,challenge:background-only:14:0,,vocalset-female7,background only,14:0,-23.4117644,
+causal12-qat,challenge:singing:14:0,,vocalset-female7,singing,14:0,-10.5226406,-10.8231739
+causal12-qat,challenge:background-only:14:1,,vocalset-female7,background only,14:1,-22.6465385,
+causal12-qat,challenge:singing:14:1,,vocalset-female7,singing,14:1,-22.3915688,-37.5321208
+causal12-qat,challenge:background-only:15:0,,vocalset-male5,background only,15:0,-13.5737109,
+causal12-qat,challenge:singing:15:0,,vocalset-male5,singing,15:0,-16.5252861,-30.7491703
+causal12-qat,challenge:background-only:15:1,,vocalset-male5,background only,15:1,-7.5076781,
+causal12-qat,challenge:singing:15:1,,vocalset-male5,singing,15:1,-7.23800003,-9.5340592

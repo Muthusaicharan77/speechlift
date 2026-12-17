@@ -25,3 +25,6 @@ kaggle.json
 
 # committed test fixtures
 !tests/fixtures/*.npz
+
+# demo: one credited test clip (demo/CREDITS.md)
+!demo/*.wav

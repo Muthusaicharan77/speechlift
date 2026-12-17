@@ -230,7 +230,8 @@ class ReportTest(unittest.TestCase):
         evaluate.write_torch_results(
             cls.data, cls.frozen, cls.torch_eval,
             {"input": (evaluate.unprocessed, {}), "oracle": (evaluate.oracle, {}),
-             "tasnet": (lambda x, d, b: (0.5 * x, 0.5 * x), {"run_id": "synthetic"})},
+             "tasnet": (lambda x, d, b: (0.5 * x, 0.5 * x),
+                       {"run_id": "synthetic", "best_step": 3, "run_steps": 3})},
             {"offline24": "no checkpoint in this test"})
         cls.out = cls.root / "results"
         cls.code, cls.log = cls.report(cls.out)
@@ -320,6 +321,8 @@ class ReportTest(unittest.TestCase):
         for row in rows[:2]:
             self.assertAlmostEqual(float(row["bg_sdr"]), want[row["level"]], places=3)
         self.assertIn("3 windows of the main set have no dialogue", (self.out / "README.md").read_text())
+        # run_steps may only reflect the copied best.pt: the table states the best step alone
+        self.assertIn("run synthetic, best step 3 |", (self.out / "README.md").read_text())
 
     def test_published_errors_have_no_directories(self):
         want = "Fail: Load model from causal24.onnx failed: node '/blocks.0/conv/Conv'"

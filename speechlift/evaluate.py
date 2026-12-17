@@ -578,8 +578,8 @@ def _readme(entries, meta, sweep, frozen, data_report, cut, silent, tables) -> s
              "## Model IDs", "", "| Row | ID | Engine | Status | Source |", "|---|---|---|---|---|"]
     for r in main:
         info = meta["variants"].get(r["id"], {})
-        source = shas.get(r["id"]) or (f"run {info['run_id']}, best step {info.get('best_step')} of "
-                                       f"{info.get('run_steps')}" if "run_id" in info else "")
+        source = shas.get(r["id"]) or (f"run {info['run_id']}, best step {info.get('best_step')}"
+                                       if "run_id" in info else "")
         mark = " (frozen deployment)" if r["frozen_deployment"] else ""
         status = " ".join(r["status"].split()).replace("|", "/")
         lines.append(f"| {r['row']}{mark} | {r['id']} | {r['engine']} | {status} | {source} |")

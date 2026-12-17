@@ -1,0 +1,10 @@
+row,id,status,n_pairs,groups,excluded_leakage,output_ratio_background_only_db,output_ratio_background_only_db_lo,output_ratio_background_only_db_hi,output_ratio_singing_db,output_ratio_singing_db_lo,output_ratio_singing_db_hi,output_ratio_change_db,output_ratio_change_db_lo,output_ratio_change_db_hi,leakage_db,leakage_db_lo,leakage_db_hi
+input,input,measured,32,16,0,0,0,0,0,0,0,0,0,0,-0.0019,-0.0177,0.0181
+oracle,oracle,measured,32,16,0,-135.1619,-136.3953,-134.0817,-138.1712,-139.4057,-137.0877,-3.0093,-3.0193,-3.0014,-135.1619,-136.3953,-134.0817
+Conv-TasNet,tasnet,measured,32,16,0,-23.9554,-27.2473,-20.4258,-15.3179,-19.6566,-11.1414,8.6375,3.8909,13.3645,-22.078,-30.4086,-14.1298
+offline24,offline24,measured,32,16,0,-15.9706,-18.4808,-13.559,-12.7626,-15.0855,-10.597,3.208,1.2355,5.6708,-18.7166,-23.2502,-14.4031
+causal24 FP32,causal24-fffff,measured,32,16,0,-14.5833,-17.2299,-12.3938,-12.8184,-15.0885,-10.7121,1.7649,-0.1462,4.1287,-19.6547,-24.3351,-15.0985
+width-matched FP32 (causal36),causal36-fffff,measured,32,16,0,-14.2505,-16.4923,-12.3416,-11.9065,-14.038,-9.9591,2.344,0.2662,4.7567,-18.6793,-23.5678,-14.0518
+width-matched FP32 (causal12),causal12-fffff,measured,32,16,0,-13.2833,-15.6725,-11.2154,-11.7974,-13.7345,-9.9441,1.4858,-0.0505,3.5801,-17.6423,-21.4882,-13.9413
+full PTQ,causal36-88888,measured,32,16,0,-14.285,-16.4814,-12.3822,-11.7826,-13.9144,-9.8181,2.5024,0.4059,4.9205,-18.3099,-23.1613,-13.7057
+QAT,causal12-qat,measured,32,16,0,-13.1047,-15.4247,-11.0951,-11.6677,-13.5923,-9.8504,1.437,-0.0494,3.4366,-17.3555,-21.1093,-13.7174

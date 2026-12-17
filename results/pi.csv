@@ -1,0 +1,23 @@
+engine,graph_id,row,status,conv_kernel_types,model_bytes,rtf,p99_ms,peak_rss_bytes,buffering_ms,real_time_pass,conditions_ok,dev_si_sdri,pareto,frozen_deployment
+Python,causal24-fffff,causal24 FP32,measured,Conv;FusedConv,89003,0.1403,1.8903,63471616,20,yes,yes,5.0681,no,
+Python,causal36-fffff,width-matched FP32 (causal36),measured,Conv;FusedConv,193033,0.2121,2.6423,64782336,20,yes,yes,5.6448,no,
+Python,causal12-fffff,width-matched FP32 (causal12),measured,Conv;FusedConv,26451,0.0622,0.8913,61964288,20,yes,yes,4.8506,no,
+Python,causal36-88888,full PTQ,measured,QLinearConv,64648,0.1204,1.6592,64520192,20,yes,yes,5.6792,yes,yes
+Python,causal12-qat,QAT,measured,QLinearConv,36574,0.0449,0.606,62406656,20,yes,yes,4.8445,yes,
+Python,causal12-88888,,measured,QLinearConv,22638,0.0467,0.6723,62160896,20,yes,yes,4.8445,no,
+Python,causal12-8fff8,,measured,FusedConv;QLinearConv,28812,0.0637,0.9029,62423040,20,yes,yes,4.8348,no,
+Python,causal12-8ffff,,measured,FusedConv;QLinearConv,30870,0.0696,0.9791,62128128,20,yes,yes,4.8275,no,
+Python,causal12-fff88,,measured,Conv;FusedConv;QLinearConv,24036,0.0582,0.8211,62210048,20,yes,yes,4.8697,yes,
+Python,causal12-ffff8,,measured,Conv;FusedConv;QLinearConv,26094,0.062,0.884,62259200,20,yes,yes,4.8561,no,
+Python,causal24-88888,,measured,QLinearConv,38458,0.0753,1.0981,62767104,20,yes,yes,5.0284,yes,
+Python,causal24-8fff8,,measured,FusedConv;QLinearConv,79627,0.1334,1.8059,64061440,20,yes,yes,5.0576,no,
+Python,causal24-ff8ff,,measured,Conv;FusedConv;QLinearConv,76981,0.1277,1.6834,63979520,20,yes,yes,5.0638,no,
+Python,causal24-fff8f,,measured,Conv;FusedConv;QLinearConv,76981,0.1284,1.7483,63864832,20,yes,yes,5.0542,no,
+Python,causal24-ffff8,,measured,Conv;FusedConv;QLinearConv,76981,0.1295,1.719,63946752,20,yes,yes,5.0724,no,
+Python,causal36-8fff8,,measured,FusedConv;QLinearConv,164140,0.1995,2.6242,65142784,20,yes,yes,5.6639,no,
+Python,causal36-f8fff,,measured,Conv;FusedConv;QLinearConv,161570,0.1872,2.3888,64880640,20,yes,yes,5.6457,no,
+Python,causal36-fff88,,measured,Conv;FusedConv;QLinearConv,128406,0.1705,2.2868,65011712,20,yes,yes,5.6652,no,
+Python,causal36-fff8f,,measured,Conv;FusedConv;QLinearConv,161570,0.1929,2.487,64880640,20,yes,yes,5.6579,no,
+Python,causal36-ffff8,,measured,Conv;FusedConv;QLinearConv,161570,0.1955,2.5404,65110016,20,yes,yes,5.6521,no,
+C++,causal36-fffff,width-matched FP32 (causal36),measured,Conv;FusedConv,193033,0.1838,2.2266,35848192,20,yes,,,,
+C++,causal36-88888,full PTQ,measured,QLinearConv,64648,0.0901,1.131,36044800,20,yes,,,,yes

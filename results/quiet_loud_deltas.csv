@@ -1,0 +1,17 @@
+row,id,fp32_id,status,dbr,level,silent_windows,n,groups,excluded_si_sdr,excluded_bg_sdr,si_sdri_delta,si_sdri_delta_lo,si_sdri_delta_hi,bg_sdr_delta,bg_sdr_delta_lo,bg_sdr_delta_hi
+full PTQ,causal36-88888,causal36-fffff,measured,all,quiet,327,938,164,3,40,-0.0368,-0.1148,0.0363,0.0063,-0.0157,0.0285
+full PTQ,causal36-88888,causal36-fffff,measured,all,loud,327,1039,166,0,23,0.0115,-0.002,0.024,0.0107,0.0005,0.0198
+full PTQ,causal36-88888,causal36-fffff,measured,-6,quiet,109,356,164,1,17,-0.0357,-0.1115,0.0448,-0.0286,-0.0469,-0.0105
+full PTQ,causal36-88888,causal36-fffff,measured,-6,loud,109,303,146,0,4,0.0176,-0.0014,0.038,0.0031,-0.0092,0.0162
+full PTQ,causal36-88888,causal36-fffff,measured,+0,quiet,109,300,157,1,12,-0.0163,-0.1186,0.0924,0.005,-0.0266,0.0365
+full PTQ,causal36-88888,causal36-fffff,measured,+0,loud,109,359,163,0,9,0.012,-0.0021,0.0256,0.0153,0.0039,0.026
+full PTQ,causal36-88888,causal36-fffff,measured,+6,quiet,109,282,153,1,11,-0.0601,-0.1827,0.0597,0.0514,0.0217,0.0827
+full PTQ,causal36-88888,causal36-fffff,measured,+6,loud,109,377,166,0,10,0.0061,-0.0111,0.0221,0.0125,-0.0025,0.0253
+QAT,causal12-qat,causal12-fffff,measured,all,quiet,327,938,164,3,40,0.1045,0.0581,0.1592,-0.0241,-0.0417,-0.0094
+QAT,causal12-qat,causal12-fffff,measured,all,loud,327,1039,166,0,23,0.0052,-0.0081,0.0155,0.0023,-0.0086,0.0104
+QAT,causal12-qat,causal12-fffff,measured,-6,quiet,109,356,164,1,17,0.0854,0.0207,0.1526,-0.0246,-0.0383,-0.0114
+QAT,causal12-qat,causal12-fffff,measured,-6,loud,109,303,146,0,4,-0.0216,-0.0568,0.0011,-0.0197,-0.0476,-0.0011
+QAT,causal12-qat,causal12-fffff,measured,+0,quiet,109,300,157,1,12,0.1036,0.0196,0.2188,-0.028,-0.0494,-0.0109
+QAT,causal12-qat,causal12-fffff,measured,+0,loud,109,359,163,0,9,0.006,-0.0041,0.0155,0.0017,-0.0066,0.0097
+QAT,causal12-qat,causal12-fffff,measured,+6,quiet,109,282,153,1,11,0.1297,0.0601,0.2089,-0.0193,-0.0481,0.0055
+QAT,causal12-qat,causal12-fffff,measured,+6,loud,109,377,166,0,10,0.026,0.0175,0.0343,0.0207,0.0139,0.0278
