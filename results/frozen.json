@@ -1,0 +1,399 @@
+{
+  "version": 1,
+  "created_utc": "2026-12-17T13:35:30Z",
+  "selection": {
+    "rule": "real-time pass and within 1.0 dB of the reference: highest SI-SDRi, then lowest median RTF, then ID",
+    "reference": "causal24 all-FP32",
+    "reference_si_sdri": 5.068116774611981,
+    "quality_vs_reference_db": 0.6110478583232233,
+    "candidates": 20,
+    "pareto": [
+      "causal12-88888",
+      "causal12-fff88",
+      "causal24-88888",
+      "causal36-88888"
+    ]
+  },
+  "default": {
+    "tag": "causal36-88888",
+    "model": "causal36",
+    "width": 36,
+    "units": {
+      "stem_head": "int8",
+      "block1": "int8",
+      "block2": "int8",
+      "block3": "int8",
+      "block4": "int8"
+    },
+    "int8_kind": "s8s8",
+    "file": "artifacts/search/trials/causal36-88888/model.onnx",
+    "graph_sha256": "b4bb0e1ca58c5c4ea9e0c5c43601cf0b6a52b345d0650f9fdde8f69d29f79eea",
+    "si_sdri": 5.679164632935204,
+    "n": 96,
+    "excluded": 0,
+    "rtf": 0.120421783,
+    "rtfs": [
+      0.12051412019999999,
+      0.120421783,
+      0.12019364856666666
+    ],
+    "p50": 1.162836,
+    "p95": 1.5151788,
+    "p99": 1.6592122999999999,
+    "bytes": 64648,
+    "peak_rss": 64520192,
+    "rt_pass": true,
+    "conditions_ok": true,
+    "conv_kernel_types": [
+      "QLinearConv"
+    ],
+    "conv_kernels": {
+      "/blocks.0/conv/Conv_token_5": "QLinearConv",
+      "/blocks.1/conv/Conv_token_9": "QLinearConv",
+      "/blocks.2/conv/Conv_token_13": "QLinearConv",
+      "/blocks.3/conv/Conv_token_17": "QLinearConv",
+      "/inp/Conv_token_1": "QLinearConv",
+      "/out/Conv_token_21": "QLinearConv"
+    },
+    "executes": true,
+    "error": null
+  },
+  "full_int8": {
+    "tag": "causal36-88888",
+    "model": "causal36",
+    "width": 36,
+    "units": {
+      "stem_head": "int8",
+      "block1": "int8",
+      "block2": "int8",
+      "block3": "int8",
+      "block4": "int8"
+    },
+    "int8_kind": "s8s8",
+    "file": "artifacts/search/trials/causal36-88888/model.onnx",
+    "graph_sha256": "b4bb0e1ca58c5c4ea9e0c5c43601cf0b6a52b345d0650f9fdde8f69d29f79eea",
+    "si_sdri": 5.679164632935204,
+    "n": 96,
+    "excluded": 0,
+    "rtf": 0.120421783,
+    "rtfs": [
+      0.12051412019999999,
+      0.120421783,
+      0.12019364856666666
+    ],
+    "p50": 1.162836,
+    "p95": 1.5151788,
+    "p99": 1.6592122999999999,
+    "bytes": 64648,
+    "peak_rss": 64520192,
+    "rt_pass": true,
+    "conditions_ok": true,
+    "conv_kernel_types": [
+      "QLinearConv"
+    ],
+    "conv_kernels": {
+      "/blocks.0/conv/Conv_token_5": "QLinearConv",
+      "/blocks.1/conv/Conv_token_9": "QLinearConv",
+      "/blocks.2/conv/Conv_token_13": "QLinearConv",
+      "/blocks.3/conv/Conv_token_17": "QLinearConv",
+      "/inp/Conv_token_1": "QLinearConv",
+      "/out/Conv_token_21": "QLinearConv"
+    },
+    "executes": true,
+    "error": null
+  },
+  "fp32_pair": {
+    "tag": "causal36-fffff",
+    "model": "causal36",
+    "width": 36,
+    "units": {
+      "stem_head": "fp32",
+      "block1": "fp32",
+      "block2": "fp32",
+      "block3": "fp32",
+      "block4": "fp32"
+    },
+    "int8_kind": null,
+    "file": "artifacts/search/trials/causal36-fffff/model.onnx",
+    "graph_sha256": "5d1752d5fea4b5bc6b4c71dd07c1b05cb0e703cd1212b21fbb099c95953e5495",
+    "si_sdri": 5.644762176748334,
+    "n": 96,
+    "excluded": 0,
+    "rtf": 0.21214775976666667,
+    "rtfs": [
+      0.21217952893333333,
+      0.21214775976666667,
+      0.21197476566666668
+    ],
+    "p50": 2.073801,
+    "p95": 2.4795943,
+    "p99": 2.6422993999999997,
+    "bytes": 193033,
+    "peak_rss": 64782336,
+    "rt_pass": true,
+    "conditions_ok": true,
+    "conv_kernel_types": [
+      "Conv",
+      "FusedConv"
+    ],
+    "conv_kernels": {
+      "/blocks.0/conv/Conv": "FusedConv",
+      "/blocks.1/conv/Conv": "FusedConv",
+      "/blocks.2/conv/Conv": "FusedConv",
+      "/blocks.3/conv/Conv": "FusedConv",
+      "/inp/Conv": "Conv",
+      "/out/Conv": "FusedConv"
+    },
+    "executes": true,
+    "error": null
+  },
+  "qat": {
+    "status": "measured",
+    "note": "QAT did not improve validation: the best checkpoint is step 0 (calibrated fake quantization of the FP32 weights, no QAT update)",
+    "results": [
+      {
+        "tag": "causal12-qat",
+        "model": "causal12-qat",
+        "width": 12,
+        "qat": true,
+        "file": "artifacts/qat/export/causal12-qat.onnx",
+        "graph_sha256": "43d62d2a4072b0351f80face33a62e38989cc216d607453c77c2e62a7273eacf",
+        "si_sdri": 4.844502312653781,
+        "n": 96,
+        "excluded": 0,
+        "rtf": 0.04489558463333333,
+        "rtfs": [
+          0.044764758866666664,
+          0.04489558463333333,
+          0.04503606106666667
+        ],
+        "p50": 0.441481,
+        "p95": 0.4694214,
+        "p99": 0.6060105799999997,
+        "bytes": 36574,
+        "peak_rss": 62406656,
+        "rt_pass": true,
+        "conditions_ok": true,
+        "conv_kernel_types": [
+          "QLinearConv"
+        ],
+        "conv_kernels": {
+          "/blocks.0/conv/Conv_token_5": "QLinearConv",
+          "/blocks.1/conv/Conv_token_9": "QLinearConv",
+          "/blocks.2/conv/Conv_token_13": "QLinearConv",
+          "/blocks.3/conv/Conv_token_17": "QLinearConv",
+          "/inp/Conv_token_1": "QLinearConv",
+          "/out/Conv_token_21": "QLinearConv"
+        },
+        "executes": true,
+        "error": null
+      }
+    ],
+    "measured_json": "artifacts/qat/measured.json"
+  },
+  "dev": {
+    "path": "artifacts/data/dev.npz",
+    "sha256": "028d5f3a995767bcbe211f8049498a1833bb5f0bb294853d5262d459b70af8bd"
+  },
+  "search_protocol": {
+    "calibration": {
+      "groups": 16,
+      "seconds": 1,
+      "hops_per_clip": 100,
+      "dicts": 1600,
+      "dbr_round_robin": [
+        "dbr-6",
+        "dbr+0",
+        "dbr+6"
+      ],
+      "inputs": [
+        "z",
+        "c0",
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "startup_included": true,
+      "flush_excluded": true
+    },
+    "quantization": {
+      "format": "QDQ",
+      "method": "MinMax",
+      "per_channel": false,
+      "op_types": [
+        "Conv"
+      ],
+      "signed": {
+        "activation_type": "QInt8",
+        "weight_type": "QInt8",
+        "extra_options": {
+          "ActivationSymmetric": true,
+          "WeightSymmetric": true
+        }
+      },
+      "unsigned": {
+        "activation_type": "QUInt8",
+        "weight_type": "QUInt8"
+      },
+      "unsigned_retry_if_loss_db_above": 1.0
+    },
+    "scoring": {
+      "skip_groups": 16,
+      "groups": 32,
+      "dbrs": [
+        "dbr-6",
+        "dbr+0",
+        "dbr+6"
+      ],
+      "metric": "mean SI-SDRi, streamed, output n aligned to input n"
+    },
+    "bench": {
+      "input": "first 0 dB search clip repeated and truncated to 30 s",
+      "seconds": 30.0,
+      "reps": 3,
+      "warmup_hops": 100,
+      "reset_after_warmup": true,
+      "core": 3,
+      "timed": "push and flush incl. DSP and output copies; no WAV I/O, ORT init or profiling",
+      "retry_once_if": "throttling or background load > 10% on the core",
+      "rt_pass": "every repetition RTF < 1 and pooled hop p99 < 10 ms",
+      "session": "CPU EP, 1/1 threads, sequential, ORT_ENABLE_ALL"
+    },
+    "search_space": {
+      "model": [
+        "causal12",
+        "causal24",
+        "causal36"
+      ],
+      "units": {
+        "stem_head": [
+          "stem",
+          "head"
+        ],
+        "block1": [
+          "block1"
+        ],
+        "block2": [
+          "block2"
+        ],
+        "block3": [
+          "block3"
+        ],
+        "block4": [
+          "block4"
+        ]
+      },
+      "choices": [
+        "fp32",
+        "int8"
+      ],
+      "int8_kind": {
+        "causal12": "s8s8",
+        "causal24": "s8s8",
+        "causal36": "s8s8"
+      }
+    },
+    "trials_including_queued": 24,
+    "queued": [
+      {
+        "model": "causal12",
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "fp32"
+      },
+      {
+        "model": "causal12",
+        "stem_head": "int8",
+        "block1": "int8",
+        "block2": "int8",
+        "block3": "int8",
+        "block4": "int8"
+      },
+      {
+        "model": "causal24",
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "fp32"
+      },
+      {
+        "model": "causal24",
+        "stem_head": "int8",
+        "block1": "int8",
+        "block2": "int8",
+        "block3": "int8",
+        "block4": "int8"
+      },
+      {
+        "model": "causal36",
+        "stem_head": "fp32",
+        "block1": "fp32",
+        "block2": "fp32",
+        "block3": "fp32",
+        "block4": "fp32"
+      },
+      {
+        "model": "causal36",
+        "stem_head": "int8",
+        "block1": "int8",
+        "block2": "int8",
+        "block3": "int8",
+        "block4": "int8"
+      }
+    ],
+    "sampler": {
+      "name": "NSGAIIISampler",
+      "population_size": 6,
+      "seed": 362
+    },
+    "directions": [
+      "maximize SI-SDRi",
+      "minimize median RTF"
+    ]
+  },
+  "test_seeds": {
+    "data_sort_seed": 362,
+    "bootstrap_seed_pcg64": 363,
+    "bootstrap_draws": 2000,
+    "language_and_singing_sort_seed": 362,
+    "listening_random_seed": 362,
+    "training_seed": 362
+  },
+  "artifacts": {
+    "export/causal12-fp32.onnx": "a1c852d44c6e376437bdbecefa1f7da1ce2642f6333d2e4b021098fbbbb09534",
+    "search/ptq/causal12-s8s8.onnx": "d8869f7bc3471739514059aecac82a8c63680979d694ec437b52e3dbc9db0b44",
+    "export/causal24-fp32.onnx": "e5d8de55b7146012666c840cea5f4977fe3826466e5beb847f56e9d37e329af1",
+    "search/ptq/causal24-s8s8.onnx": "58f81e5a17d918812292405ceb88e09e8c55c8bc10c132850af91b54a718a57b",
+    "export/causal36-fp32.onnx": "5d1752d5fea4b5bc6b4c71dd07c1b05cb0e703cd1212b21fbb099c95953e5495",
+    "search/ptq/causal36-s8s8.onnx": "b4bb0e1ca58c5c4ea9e0c5c43601cf0b6a52b345d0650f9fdde8f69d29f79eea",
+    "search/trials/causal12-fffff/model.onnx": "a1c852d44c6e376437bdbecefa1f7da1ce2642f6333d2e4b021098fbbbb09534",
+    "search/trials/causal12-88888/model.onnx": "d8869f7bc3471739514059aecac82a8c63680979d694ec437b52e3dbc9db0b44",
+    "search/trials/causal24-fffff/model.onnx": "e5d8de55b7146012666c840cea5f4977fe3826466e5beb847f56e9d37e329af1",
+    "search/trials/causal24-88888/model.onnx": "58f81e5a17d918812292405ceb88e09e8c55c8bc10c132850af91b54a718a57b",
+    "search/trials/causal36-fffff/model.onnx": "5d1752d5fea4b5bc6b4c71dd07c1b05cb0e703cd1212b21fbb099c95953e5495",
+    "search/trials/causal36-88888/model.onnx": "b4bb0e1ca58c5c4ea9e0c5c43601cf0b6a52b345d0650f9fdde8f69d29f79eea",
+    "search/trials/causal36-f8fff/model.onnx": "f6a838c86e83397cdc3df0b6cebec3ec48061870dfd8459da54179d8033b1a65",
+    "search/trials/causal12-ffff8/model.onnx": "f68cd7ec57e4f0536842c1f6dc3618f52f3d1fdd04bacaf43088e0330baef7b6",
+    "search/trials/causal24-8fff8/model.onnx": "f37154f25d8f602596b50edae5b39fa5448af04fb163d8529f11528c1d016d78",
+    "search/trials/causal24-fff8f/model.onnx": "e26431f58481e5ff0c83ea86727b9092a98d97510cd8a8e2cff8d5c830c08b7f",
+    "search/trials/causal36-8fff8/model.onnx": "9a2972a5f5954ee4a14e24b592cb3fe52970b0fb73d36eedfa49b4c4e68bc2a1",
+    "search/trials/causal12-8ffff/model.onnx": "876ad5942d8a925d397bc1c4773459a78bb545e3cf1efc5ab0981b42ea65f028",
+    "search/trials/causal36-fff8f/model.onnx": "9db819345785359db480c4dcac9d8d938b9fbacad4780bf6993cad3db14fe8d7",
+    "search/trials/causal12-8fff8/model.onnx": "93db5bc19190acba6d905d37eecd079e08d8aeae9c124e9839ed296cd84b053f",
+    "search/trials/causal36-ffff8/model.onnx": "4ad04447dd25aacee7a77dd25b15961e10f2fc9c3ff07d3882fda321e1334b24",
+    "search/trials/causal24-ffff8/model.onnx": "1d6ce584b306fcf5a1116ef776d2f8b26272da153555d4ddf8afa10129d72cf8",
+    "search/trials/causal12-fff88/model.onnx": "a446e2633162db9f0e7ce90399422c71988787c0516641a52e1b0d7474dfa4dd",
+    "search/trials/causal36-fff88/model.onnx": "18b61740bfad9aad214cc7efd27f722e1c71cf9d84814b923b16b51db2a9f2cb",
+    "search/trials/causal24-ff8ff/model.onnx": "36534e3ad3a7448596ca2d6ee30f6be367ffd527f3327d76d5c34a74e89500d0",
+    "qat/export/causal12-qat.onnx": "43d62d2a4072b0351f80face33a62e38989cc216d607453c77c2e62a7273eacf",
+    "search/ptq.json": "7d2c37b0affcae1947c78980d6737ee9c544d59302278cd71231b13575101f70",
+    "search/sweep.json": "648567bcfdb7164458d968dd7271e5d615518526fd9a3a1a53d8c1467276a65c",
+    "search/qat-cal.json": "9df0de76f88c378df6376b672413cacbe2fd2b38331587f02a2c85c2b2c27d5b",
+    "export/models.json": "7898f90fa88a223108f1fcef8f97d3c59c2b069ca1ec0a752188f409019d451b",
+    "qat/measured.json": "3c47d6afd2f511a9a5aaa0fd712e3083fd25c92daf2f22d5f746c96b4638f114",
+    "qat/export/models.json": "2d9c551f489066bdbaa65b7cb0c5453a1151722387c00f0b867f0b14cb243369"
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "models": [
+    {
+      "id": "causal12-qat",
+      "file": "causal12-qat.onnx",
+      "width": 12,
+      "sha256": "43d62d2a4072b0351f80face33a62e38989cc216d607453c77c2e62a7273eacf",
+      "nodes": {
+        "stem": [
+          "/inp/Conv"
+        ],
+        "block1": [
+          "/blocks.0/conv/Conv"
+        ],
+        "block2": [
+          "/blocks.1/conv/Conv"
+        ],
+        "block3": [
+          "/blocks.2/conv/Conv"
+        ],
+        "block4": [
+          "/blocks.3/conv/Conv"
+        ],
+        "head": [
+          "/out/Conv"
+        ]
+      },
+      "best_step": 0,
+      "run_steps": 2000,
+      "qat": true,
+      "qat_cal_sha256": "9df0de76f88c378df6376b672413cacbe2fd2b38331587f02a2c85c2b2c27d5b",
+      "parity": {
+        "qdq_convs": 6,
+        "waveform_max_abs_reference": 1.5366822481155396e-08,
+        "strict_parity": true,
+        "mask_max_abs_reference": 1.1920928955078125e-07,
+        "mask_flip_fraction": 0.0,
+        "mask_max_abs_deployment": 0.09911876916885376,
+        "ok": true,
+        "failures": []
+      }
+    },
+    {
+      "id": "fixture-causal12",
+      "file": "fixture-causal12-fp32.onnx",
+      "width": 12,
+      "sha256": "71e0098e46baf3015085b509ee6d7d017cc52f41c1a74a3b8f66eb3844a12f1f",
+      "nodes": {
+        "stem": [
+          "/inp/Conv"
+        ],
+        "block1": [
+          "/blocks.0/conv/Conv"
+        ],
+        "block2": [
+          "/blocks.1/conv/Conv"
+        ],
+        "block3": [
+          "/blocks.2/conv/Conv"
+        ],
+        "block4": [
+          "/blocks.3/conv/Conv"
+        ],
+        "head": [
+          "/out/Conv"
+        ]
+      },
+      "fixture": true
+    }
+  ],
+  "missing": [
+    {
+      "id": "causal24-qat",
+      "run_steps": null
+    },
+    {
+      "id": "causal36-qat",
+      "run_steps": null
+    }
+  ]
+}

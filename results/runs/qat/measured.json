@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "models_json": {
+    "path": "artifacts/qat/export/models.json",
+    "sha256": "2d9c551f489066bdbaa65b7cb0c5453a1151722387c00f0b867f0b14cb243369"
+  },
+  "protocol": {
+    "calibration": {
+      "groups": 16,
+      "seconds": 1,
+      "hops_per_clip": 100,
+      "dicts": 1600,
+      "dbr_round_robin": [
+        "dbr-6",
+        "dbr+0",
+        "dbr+6"
+      ],
+      "inputs": [
+        "z",
+        "c0",
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "startup_included": true,
+      "flush_excluded": true
+    },
+    "quantization": {
+      "format": "QDQ",
+      "method": "MinMax",
+      "per_channel": false,
+      "op_types": [
+        "Conv"
+      ],
+      "signed": {
+        "activation_type": "QInt8",
+        "weight_type": "QInt8",
+        "extra_options": {
+          "ActivationSymmetric": true,
+          "WeightSymmetric": true
+        }
+      },
+      "unsigned": {
+        "activation_type": "QUInt8",
+        "weight_type": "QUInt8"
+      },
+      "unsigned_retry_if_loss_db_above": 1.0
+    },
+    "scoring": {
+      "skip_groups": 16,
+      "groups": 32,
+      "dbrs": [
+        "dbr-6",
+        "dbr+0",
+        "dbr+6"
+      ],
+      "metric": "mean SI-SDRi, streamed, output n aligned to input n"
+    },
+    "bench": {
+      "input": "first 0 dB search clip repeated and truncated to 30 s",
+      "seconds": 30.0,
+      "reps": 3,
+      "warmup_hops": 100,
+      "reset_after_warmup": true,
+      "core": 3,
+      "timed": "push and flush incl. DSP and output copies; no WAV I/O, ORT init or profiling",
+      "retry_once_if": "throttling or background load > 10% on the core",
+      "rt_pass": "every repetition RTF < 1 and pooled hop p99 < 10 ms",
+      "session": "CPU EP, 1/1 threads, sequential, ORT_ENABLE_ALL"
+    }
+  },
+  "results": [
+    {
+      "tag": "causal12-qat",
+      "model": "causal12-qat",
+      "width": 12,
+      "file": "artifacts/qat/export/causal12-qat.onnx",
+      "graph_sha256": "43d62d2a4072b0351f80face33a62e38989cc216d607453c77c2e62a7273eacf",
+      "qat": true,
+      "full_int8": true,
+      "all_fp32": false,
+      "quantized_convs": [
+        "/blocks.0/conv/Conv",
+        "/blocks.1/conv/Conv",
+        "/blocks.2/conv/Conv",
+        "/blocks.3/conv/Conv",
+        "/inp/Conv",
+        "/out/Conv"
+      ],
+      "executes": true,
+      "error": null,
+      "si_sdri": 4.844502312653781,
+      "n": 96,
+      "excluded": 0,
+      "rtf": 0.04489558463333333,
+      "rtfs": [
+        0.044764758866666664,
+        0.04489558463333333,
+        0.04503606106666667
+      ],
+      "p50": 0.441481,
+      "p95": 0.4694214,
+      "p99": 0.6060105799999997,
+      "bytes": 36574,
+      "peak_rss": 62406656,
+      "rt_pass": true,
+      "conditions_ok": true,
+      "conv_kernels": {
+        "/blocks.0/conv/Conv_token_5": "QLinearConv",
+        "/blocks.1/conv/Conv_token_9": "QLinearConv",
+        "/blocks.2/conv/Conv_token_13": "QLinearConv",
+        "/blocks.3/conv/Conv_token_17": "QLinearConv",
+        "/inp/Conv_token_1": "QLinearConv",
+        "/out/Conv_token_21": "QLinearConv"
+      },
+      "conv_kernel_types": [
+        "QLinearConv"
+      ]
+    }
+  ]
+}
