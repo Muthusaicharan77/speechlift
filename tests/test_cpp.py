@@ -7,6 +7,7 @@ Synthetic signals, the committed width-12 fixture and PTQ graphs calibrated on s
 
 import contextlib
 import io
+import json
 import os
 import subprocess
 import tempfile
@@ -26,7 +27,7 @@ except ImportError:
     HAVE_RUNTIME = False
 
 if HAVE_RUNTIME:
-    from speechlift import search, stream
+    from speechlift import bench, evaluate, search, stream
     from tests.test_search import FIXTURE, SIX, fixture_entry, make_dev
 
 REPO = Path(__file__).resolve().parents[1]
@@ -250,6 +251,24 @@ class CppTest(unittest.TestCase):
 
     # ------------------------------------------------------------ bench
 
+    def test_cpp_bench_format(self):
+        """Native results carry the same keys as the Python bench, with consistent values."""
+        x = mix(8000)
+        res = bench.bench(self.s8, x, reps=2, warmup=5, profile_hops=20, native=BINARY)
+        ref = bench.bench(self.s8, x, reps=2, warmup=5, profile_hops=20)
+        self.assertEqual(sorted(res), sorted(ref))
+        self.assertEqual(sorted(res["attempts"][0]), sorted(ref["attempts"][0]))
+        self.assertEqual(sorted(res["kernels"]), sorted(ref["kernels"]))
+        self.assertEqual(res["kernels"]["conv_kernels"], ref["kernels"]["conv_kernels"])  # same graph, same ORT
+        for k in ("hops_per_rep", "input_s", "reps", "warmup_hops", "bytes", "cores", "governor", "pinning"):
+            self.assertEqual(res[k], ref[k], k)
+        self.assertEqual(len(res["rtfs"]), 2)
+        self.assertEqual(res["rtf"], float(np.median(res["rtfs"])))
+        self.assertTrue(0 < res["p50"] <= res["p95"] <= res["p99"])
+        self.assertLess(res["p50"] * res["hops_per_rep"] / 1e3 / res["input_s"], 2 * max(res["rtfs"]))
+        self.assertGreater(res["peak_rss"], 1 << 20)
+        self.assertEqual(res["rt_pass"], bench.rt_pass(res["rtfs"], res["p99"]))
+
     def test_cpp_bench_contract(self):
         inp, out = self.dir / "in.wav", self.dir / "bench.json"
         write(inp, mix(1600), sr=44100)
@@ -261,6 +280,39 @@ class CppTest(unittest.TestCase):
                 self.assertEqual(run(*base, *extra).returncode, 2)
         self.assertEqual(run(*base[1:], "--gain-db", 6, "--reps", 2).returncode, 2)  # bench option without --bench
         self.assertEqual(self.files(), ["in.wav"])
+
+    def test_bench_cpp_command(self):
+        """search bench-cpp times the frozen deployment and its FP32 pair; evaluate reads the file."""
+        dev = make_dev(self.dir / "dev.npz", 2)
+        graphs = {"causal12-88888": self.s8, "causal12-fffff": FIXTURE}
+        for tag, src in graphs.items():
+            (self.dir / f"{tag}.onnx").write_bytes(Path(src).read_bytes())
+        sha = {tag: search.sha256(p) for tag, p in graphs.items()}
+        frozen = self.dir / "frozen.json"
+        frozen.write_text(json.dumps({
+            "default": {"tag": "causal12-88888", "graph_sha256": sha["causal12-88888"]},
+            "fp32_pair": {"tag": "causal12-fffff", "graph_sha256": sha["causal12-fffff"]},
+            "dev": {"sha256": search.sha256(dev)}, "artifacts": {f"{t}.onnx": h for t, h in sha.items()},
+            "search_protocol": {"scoring": {"skip_groups": 1},
+                                "bench": {"seconds": 0.5, "reps": 2, "warmup_hops": 5}}}))
+        out = self.dir / "bench-cpp.json"
+        argv = ["bench-cpp", "--frozen", str(frozen), "--dev", str(dev), "--binary", str(BINARY), "--out", str(out)]
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(search.main(argv), 0)
+        res = json.loads(out.read_text())
+        self.assertEqual([(r["engine"], r["graph_id"], r["graph_sha256"]) for r in res],
+                         [("C++", t, sha[t]) for t in graphs])
+        self.assertEqual({(len(r["rtfs"]), r["input_s"], r["warmup_hops"]) for r in res}, {(2, 0.5, 5)})
+        entries = [{"id": t, "row": t, "result": {"graph_sha256": h}} for t, h in sha.items()]
+        rows = evaluate.native_rows(out, entries)
+        self.assertEqual([r["status"] for r in rows], ["measured", "measured"])
+        self.assertEqual(rows[1]["conv_kernel_types"], ";".join(res[1]["kernels"]["conv_kernel_types"]))
+        # a changed graph is refused before anything is timed
+        out.unlink()
+        (self.dir / "causal12-fffff.onnx").write_bytes(b"changed")
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(search.main(argv), 1)
+        self.assertFalse(out.exists())
 
 
 if __name__ == "__main__":

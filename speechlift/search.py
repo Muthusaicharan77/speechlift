@@ -6,6 +6,7 @@
     python -m speechlift.search measure --qat artifacts/qat --dev artifacts/data/dev.npz
     python -m speechlift.search freeze --in artifacts/search --qat artifacts/qat --out artifacts/frozen.json
     python -m speechlift.search bench  --model FILE --dev artifacts/data/dev.npz
+    python -m speechlift.search bench-cpp --frozen artifacts/frozen.json --dev artifacts/data/dev.npz --out artifacts/bench-cpp.json
 
 Dev pack rows (`dev.npz`: d, b [N, 64000], ids `group:start:dbr{+6|+0|-6}`, groups) are in hash-rank
 order. The first CAL_GROUPS (16) distinct groups in pack order are the checkpoint-selection groups:
@@ -915,6 +916,35 @@ def verify_frozen(path: Path) -> int:
     return len(frozen["artifacts"])
 
 
+def frozen_graph(frozen_path: Path, frozen: dict, sha: str) -> Path:
+    """The frozen ONNX file with this SHA256."""
+    for rel, h in frozen["artifacts"].items():
+        if h == sha and rel.endswith(".onnx"):
+            return Path(frozen_path).resolve().parent / rel
+    raise ArtifactHashError(f"graph {sha} is not among the frozen artifacts")
+
+
+def bench_cpp(frozen_path: Path, dev_path: Path, binary: Path, out: Path, log=print) -> list[dict]:
+    """Native timing of the frozen deployment and its FP32 pair (spec T10) with the input and protocol of
+    the sweep. Writes a list of bench.bench results plus engine, graph_id and graph_sha256."""
+    from speechlift import bench as b
+    verify_frozen(frozen_path)
+    frozen = json.loads(Path(frozen_path).read_text())
+    verify_artifact(dev_path, frozen["dev"]["sha256"])
+    proto = frozen["search_protocol"]
+    wav = bench_clip(load_dev(dev_path), proto["scoring"]["skip_groups"], proto["bench"]["seconds"])
+    picks = {r["tag"]: r["graph_sha256"] for r in (frozen["default"], frozen["fp32_pair"]) if r}
+    results = []
+    for tag, sha in picks.items():
+        m = b.bench(frozen_graph(frozen_path, frozen, sha), wav, proto["bench"]["reps"],
+                    warmup=proto["bench"]["warmup_hops"], native=binary)
+        results.append({"engine": "C++", "graph_id": tag, "graph_sha256": sha, **m})
+        log(f"{tag}: C++ RTF {m['rtf']:.4f}, p99 {m['p99']:.3f} ms, rt_pass {m['rt_pass']}, "
+            f"conditions_ok {m['conditions_ok']}", flush=True)
+    _write_json(out, results)
+    return results
+
+
 # ---------------------------------------------------------------- CLI
 
 def main(argv=None) -> int:
@@ -959,6 +989,11 @@ def main(argv=None) -> int:
     p.add_argument("--out", required=True, type=Path)
     p = sub.add_parser("verify", help="check every artifact hash in frozen.json")
     p.add_argument("--frozen", required=True, type=Path)
+    p = sub.add_parser("bench-cpp", help="native timing of the frozen deployment and its FP32 pair")
+    p.add_argument("--frozen", required=True, type=Path)
+    p.add_argument("--dev", required=True, type=Path)
+    p.add_argument("--binary", type=Path, default=Path("build/cpp/speechlift_cpp"))
+    p.add_argument("--out", required=True, type=Path, help="bench-cpp.json next to frozen.json")
     p = sub.add_parser("bench", help="bench one graph (pinned fresh process)")
     p.add_argument("--model", required=True, type=Path)
     p.add_argument("--dev", required=True, type=Path)
@@ -989,6 +1024,11 @@ def main(argv=None) -> int:
             freeze(args.inp, args.qat, args.out, args.qat_note)
         elif args.cmd == "verify":
             print(f"{verify_frozen(args.frozen)} artifacts match {args.frozen}")
+        elif args.cmd == "bench-cpp":
+            if not args.binary.is_file():
+                print(f"error: {args.binary} not built", file=sys.stderr)
+                return 2
+            bench_cpp(args.frozen, args.dev, args.binary, args.out)
         elif args.cmd == "bench":
             from speechlift import bench as b
             res = b.bench(args.model, bench_clip(load_dev(args.dev), args.skip_groups, args.bench_seconds),

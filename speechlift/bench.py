@@ -17,6 +17,9 @@ The kernel profile is a separate fresh pinned process with ORT profiling on (nev
 records the op type ORT actually ran for every node, so QDQ graphs that execute float Convs are
 reported as such. Real-time pass: every repetition RTF < 1 and pooled hop p99 < 10 ms.
 
+`bench(model, wav, native=BINARY)` runs the same protocol with the C++ runner as the worker
+(`speechlift_cpp --bench`, which writes the same fields) instead of this module.
+
     python -m speechlift.bench --model FILE --input x.npy --out result.json [--reps 3] [--warmup 100]
     python -m speechlift.bench --model FILE --input x.npy --out profile.json --profile-hops 200
 """
@@ -208,16 +211,16 @@ def _pin_cmd(core=CORE):
     return [], (lambda: os.sched_setaffinity(0, {core})), f"os.sched_setaffinity({{{core}}})"
 
 
-def _child(args: list[str], core=CORE) -> dict:
+def _child(worker: list[str], core=CORE, read=lambda path: json.loads(path.read_text())) -> dict:
+    """Run a pinned worker that writes a file (its path is appended to the command); read(file) as a dict."""
     prefix, preexec, how = _pin_cmd(core)
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "out.json"
         env = {**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, [str(REPO), os.environ.get("PYTHONPATH")]))}
-        cmd = [*prefix, sys.executable, "-m", "speechlift.bench", *args, "--out", str(out)]
-        proc = subprocess.run(cmd, capture_output=True, text=True, env=env, preexec_fn=preexec)
+        proc = subprocess.run([*prefix, *worker, str(out)], capture_output=True, text=True, env=env, preexec_fn=preexec)
         if proc.returncode != 0:
             raise RuntimeError(f"bench worker failed ({proc.returncode}): {proc.stderr.strip()[-2000:]}")
-        res = json.loads(out.read_text())
+        res = read(out)
     res["pinning"] = how
     return res
 
@@ -233,20 +236,34 @@ def bad_conditions(res: dict) -> list[str]:
     return why
 
 
-def bench(model: Path, wav: np.ndarray, reps=REPS, *, warmup=WARMUP_HOPS, core=CORE, profile_hops=PROFILE_HOPS) -> dict:
+def bench(model: Path, wav: np.ndarray, reps=REPS, *, warmup=WARMUP_HOPS, core=CORE, profile_hops=PROFILE_HOPS,
+          native: Path | None = None) -> dict:
     """Timing in a fresh pinned process (retried once on throttling or background load) plus a
     separate kernel profile. Keys: rtf (median), rtfs, p50, p95, p99 (ms), bytes, peak_rss (bytes),
-    kernels, governor, temp_c, load, rt_pass, attempts, pinning."""
+    kernels, governor, temp_c, load, rt_pass, attempts, pinning.
+    native: path of the C++ runner, which then does the timing and the profiled run."""
+    wav = np.asarray(wav, np.float32)
     with tempfile.TemporaryDirectory() as tmp:
-        inp = Path(tmp) / "x.npy"
-        np.save(inp, np.asarray(wav, np.float32))
-        base = ["--model", str(model), "--input", str(inp)]
-        attempts = [_child([*base, "--reps", str(reps), "--warmup", str(warmup)], core)]
+        if native is None:
+            inp, worker, out_flag = Path(tmp) / "x.npy", [sys.executable, "-m", "speechlift.bench"], "--out"
+            np.save(inp, wav)
+        else:
+            import soundfile as sf
+            inp, worker, out_flag = Path(tmp) / "x.wav", [str(native), "--bench"], "--output"
+            sf.write(str(inp), wav, stream.SR, subtype="FLOAT", format="WAV")
+        base = [*worker, "--model", str(model), "--input", str(inp)]
+        timing = [*base, "--reps", str(reps), "--warmup", str(warmup), out_flag]
+        attempts = [_child(timing, core)]
         attempts[0]["conditions"] = bad_conditions(attempts[0])
         if attempts[0]["conditions"]:
-            attempts.append(_child([*base, "--reps", str(reps), "--warmup", str(warmup)], core))
+            attempts.append(_child(timing, core))
             attempts[1]["conditions"] = bad_conditions(attempts[1])
-        kernels = _child([*base, "--profile-hops", str(profile_hops)], core)
+        profile = [*base, "--profile-hops", str(profile_hops), out_flag]
+        if native is None:
+            kernels = _child(profile, core)
+        else:  # the runner leaves ORT's own profile file
+            kernels = _child(profile, core, parse_profile)
+            kernels["profiled_hops"] = int(min(profile_hops, len(_hops(wav))))
     res = dict(attempts[-1])
     res.update({"kernels": kernels, "attempts": attempts, "retried": len(attempts) > 1,
                 "conditions_ok": not attempts[-1]["conditions"], "model": str(model)})

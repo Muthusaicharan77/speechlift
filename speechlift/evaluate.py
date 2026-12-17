@@ -23,8 +23,8 @@ frozen ONNX graphs through `stream.process` (10 ms hops, output n aligned to inp
 A row that could not be measured keeps its place with the reason in `status`. Nothing written depends on
 the time or on absolute paths, so a rerun on the same artifacts gives identical files.
 
-Native timing is optional: bench-cpp.json next to frozen.json, a list of `bench.bench` results that
-also carry "engine", "graph_id" and "graph_sha256".
+Native timing is optional: bench-cpp.json next to frozen.json, written by `search bench-cpp`: a list of
+`bench.bench` results that also carry "engine", "graph_id" and "graph_sha256".
 """
 
 import argparse
@@ -365,13 +365,6 @@ def deployment_rows(frozen: dict, sweep: dict, torch_qat: str | None) -> list[di
     for r in out:
         r["int8"] = r["int8"] or r["id"] == torch_qat
     return out
-
-
-def _graph_path(frozen_path: Path, frozen: dict, sha: str) -> Path:
-    for rel, h in frozen["artifacts"].items():
-        if h == sha and rel.endswith(".onnx"):
-            return Path(frozen_path).resolve().parent / rel
-    raise ArtifactHashError(f"graph {sha} is not among the frozen artifacts")
 
 
 # ---------------------------------------------------------------- report: statistics
@@ -734,7 +727,7 @@ def report(data_dir: Path, torch_dir: Path, frozen_path: Path, bench_dir: Path, 
     entries = deployment_rows(frozen, sweep, next((v for v in clips if v.endswith("-qat")), None))
     for e in entries:
         if e["result"]:
-            graph = _graph_path(frozen_path, frozen, e["result"]["graph_sha256"])
+            graph = search.frozen_graph(frozen_path, frozen, e["result"]["graph_sha256"])
             rows = score_graph(graph, data_dir, sizes, workers)
             clips[e["id"]] = {t: [r for r in rows if table_of(r) == t] for t in TABLES}
             print(f"scored {e['id']}", flush=True)
