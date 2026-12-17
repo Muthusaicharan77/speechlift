@@ -17,7 +17,9 @@ Approved by the candidate before any code was written. Anything outside this lis
   exit). Quota checked before each run; stop and ask before exceeding 20 h. Weekly quota at start:
   0:58 of 30 h used.
 - Accelerator: one T4. Internet on for data prep. Data prep on CPU.
-- Checkpoints: chained as saved notebook outputs mounted into the next stage; no extra dataset.
+- Checkpoints: chained as saved notebook outputs mounted into the next stage.
+- Data packs: changed 2026-12-17 (approved): one private dataset `arrydauror/speechlift-data`, made from the
+  prep output (notebook Version 2), because a saved run did not find the older output version.
 - Only result files come to the Pi: metrics, logs, ONNX graphs, hashes, dev/test packs.
 - If the budget runs short, the spec's cut order applies: 6000 updates for all five models, then
   defer causal36, then 3000 updates for the rest.
