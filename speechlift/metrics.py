@@ -66,3 +66,24 @@ def projected_leakage_db(d_hat, v):
         return None
     proj = (d @ s) / (s @ s) * s
     return float(10 * np.log10((proj @ proj + EPS) / (s @ s + EPS)))
+
+
+def bootstrap_paired(a: dict[str, list[float]], b: dict[str, list[float]], draws=2000, seed=363):
+    """(mean of a - b, 2.5th, 97.5th percentile) from a group bootstrap of paired per-clip scores.
+
+    a and b map group ID -> scores of the same clips in the same order. Whole groups are resampled
+    with replacement (PCG64, groups in sorted order, so equal group sets get identical draws) and every
+    clip of a draw weighs the same.
+    """
+    if not a or a.keys() != b.keys() or any(len(a[g]) != len(b[g]) or not a[g] for g in a):
+        raise ValueError("bootstrap_paired needs the same nonempty groups and clips on both sides")
+    diffs = [_f64(a[g]) - _f64(b[g]) for g in sorted(a)]
+    sums, sizes = np.array([d.sum() for d in diffs]), np.array([len(d) for d in diffs])
+    idx = np.random.Generator(np.random.PCG64(seed)).integers(0, len(diffs), size=(draws, len(diffs)))
+    lo, hi = np.percentile(sums[idx].sum(1) / sizes[idx].sum(1), [2.5, 97.5])
+    return float(sums.sum() / sizes.sum()), float(lo), float(hi)
+
+
+def bootstrap_mean(a: dict[str, list[float]], draws=2000, seed=363):
+    """Mean score and its group-bootstrap 95% interval, with the draws of bootstrap_paired."""
+    return bootstrap_paired(a, {g: [0.0] * len(v) for g, v in a.items()}, draws, seed)

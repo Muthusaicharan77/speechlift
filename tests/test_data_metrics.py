@@ -450,5 +450,35 @@ class MetricTests(unittest.TestCase):
         self.assertIsNone(metrics.projected_leakage_db(d_hat, np.zeros(CLIP, np.float32)))
 
 
+class BootstrapTests(unittest.TestCase):
+    def test_bootstrap_paired(self):
+        a = {f"g{k}": [float(k), 2.0 * k] for k in range(12)}
+        self.assertEqual(metrics.bootstrap_paired(a, a), (0.0, 0.0, 0.0))  # paired delta and CI both 0
+        shifted = {g: [v - 1.5 for v in vals] for g, vals in a.items()}
+        for got in metrics.bootstrap_paired(a, shifted):  # a constant paired gain has no spread
+            self.assertAlmostEqual(got, 1.5, places=12)
+
+    def test_bootstrap_resamples_groups_with_pcg64_363(self):
+        a = {"b": [1.0, 2.0, 6.0], "a": [4.0], "c": [-3.0, 0.5]}
+        zero = {g: [0.0] * len(v) for g, v in a.items()}
+        mean, lo, hi = metrics.bootstrap_paired(a, zero)
+        rng = np.random.Generator(np.random.PCG64(363))
+        groups = [a[g] for g in sorted(a)]
+        stats = [np.mean(np.concatenate([groups[i] for i in draw])) for draw in rng.integers(0, 3, size=(2000, 3))]
+        self.assertAlmostEqual(mean, 10.5 / 6, places=12)  # every clip weighs the same
+        self.assertAlmostEqual(lo, np.percentile(stats, 2.5), places=12)
+        self.assertAlmostEqual(hi, np.percentile(stats, 97.5), places=12)
+        self.assertEqual(metrics.bootstrap_mean(a), (mean, lo, hi))
+        self.assertEqual(metrics.bootstrap_paired(dict(reversed(a.items())), zero), (mean, lo, hi))
+
+    def test_bootstrap_rejects_unpaired_scores(self):
+        with self.assertRaises(ValueError):
+            metrics.bootstrap_paired({"a": [1.0]}, {"b": [1.0]})
+        with self.assertRaises(ValueError):
+            metrics.bootstrap_paired({"a": [1.0, 2.0]}, {"a": [1.0]})
+        with self.assertRaises(ValueError):
+            metrics.bootstrap_paired({}, {})
+
+
 if __name__ == "__main__":
     unittest.main()
