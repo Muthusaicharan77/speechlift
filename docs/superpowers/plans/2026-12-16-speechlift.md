@@ -31,11 +31,11 @@
 4. **Resume from a read-only mounted checkpoint dir** (Kaggle `/kaggle/input`): resume copies state and writes new checkpoints only to `--out`. Test added to Task 5.
 5. **Interrupted prep run on Kaggle:** a crash after some packs are written leaves the previous `manifest.jsonl` and packs intact (writes go to `OUT/data.tmp-<pid>` then one rename). Test added to Task 3.
 
-## Stops (wait for the candidate)
+## Stops (wait for the owner)
 
-- **Before Task 1:** he frees ≥5 GB on the Pi and installs `cmake libfftw3-dev libsndfile1-dev`.
-- **Kaggle steps (Tasks 2, 4, 7):** Claude drives them in Chrome (decisions.md); stop for him only on terms, verification, secrets or a budget overrun.
-- **Task 12:** he records the demo.
+- **Before Task 1:** the owner frees ≥5 GB on the Pi and installs `cmake libfftw3-dev libsndfile1-dev`.
+- **Kaggle steps (Tasks 2, 4, 7):** Claude drives them in Chrome (decisions.md); stop for the owner only on terms, verification, secrets or a budget overrun.
+- **Task 12:** the owner records the demo.
 - Any spec stop condition (both data recipes fail, licence unresolved, count shortfall), a deviation from the spec or decisions, or a fallback that also fails: stop and ask.
 
 ---
@@ -56,7 +56,7 @@
 **Files:** Modify `env/platforms.json` (`kaggle` key).
 
 - [ ] **Step 1:** Settings page: record GPU quota used/total. Create private notebook `speechlift-run` (CPU), run `python -VV`, `df -h /kaggle/working`, `nvidia-smi || true`, `cat /etc/os-release`; record image name/digest from the notebook's environment panel; set environment to "Original" (pin).
-- [ ] **Step 2:** Confirm T4 appears in the accelerator list (do not start it). Write values to `env/platforms.json`; commit, push. If Kaggle asks for terms or verification: stop for him.
+- [ ] **Step 2:** Confirm T4 appears in the accelerator list (do not start it). Write values to `env/platforms.json`; commit, push. If Kaggle asks for terms or verification: stop for the owner.
 
 ### Task 3: Data, DSP and metric contracts (spec T3, Pi + Kaggle CPU)
 
@@ -87,7 +87,7 @@
 ### Task 4: Run data prep on Kaggle (spec T4, Claude via Chrome)
 
 - [ ] **Step 1:** `git archive --format=zip --output=speechlift-src.zip HEAD`; upload as private dataset `speechlift-src` (new version per stage). Notebook `speechlift-run`, `STAGE=prep`, accelerator None, internet On; Save & Run All.
-- [ ] **Step 2:** Check log every 20–30 min. On primary failure the notebook runs `--source stem-mix` (spec rule); if both fail or a licence/count audit fails: **stop for him** with the exact shortfall.
+- [ ] **Step 2:** Check log every 20–30 min. On primary failure the notebook runs `--source stem-mix` (spec rule); if both fail or a licence/count audit fails: **stop for the owner** with the exact shortfall.
 - [ ] **Step 3:** Record version number, manifest SHA256, counts, pack sizes, data mode, fallback reason in `results/runs/prep/RUN.md`. Download `requirements/prep.lock` output and only `dev.npz` + `manifest.jsonl` to `artifacts/data/` (test/challenge stay on Kaggle until the freeze). Commit, push.
 
 ### Task 5: Models, training and timing (spec T5, Pi tests + Kaggle T4)
@@ -177,7 +177,7 @@
 - [ ] **Step 2:** Only after `frozen.json` is committed: Kaggle `STAGE=eval` (Torch offline, TasNet, input, oracle rows), download `torch-eval.zip` and `edge-test.zip`; verify frozen hashes; Pi `evaluate report` → `results/quality.csv`, `results/pi.csv`, `results/pareto.svg`, language/singing/quiet-loud tables, `results/README.md`.
 - [ ] **Step 3:** README per spec outline with the approved claim wording, data credits, limits; rerun `report` and confirm identical CSV/SVG hashes. Commit, push.
 
-### Task 12: Demo (spec T12, him)
+### Task 12: Demo (spec T12, owner)
 
-- [ ] **Step 1:** Claude prepares the credited DnR test clip (or the synthetic fallback), the three WAVs at shared playback gain, and the exact commands with measured C++ RTF. **Stop:** he records 30–45 s `demo.mp4` and reports its path.
-- [ ] **Step 2:** Commit it if < 10 MB (else link), tag `v1.0`, push; check definition of done item by item; draft the `me.md` entry for his approval.
+- [ ] **Step 1:** Claude prepares the credited DnR test clip (or the synthetic fallback), the three WAVs at shared playback gain, and the exact commands with measured C++ RTF. **Stop:** the owner records 30–45 s `demo.mp4` and reports its path.
+- [ ] **Step 2:** Commit it if < 10 MB (else link), tag `v1.0`, push; check definition of done item by item.

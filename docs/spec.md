@@ -1,7 +1,5 @@
 # Build spec: SpeechLift
-For Fraunhofer-Gesellschaft Zentrale München, Research Associate - Deep Learning for Dialogue Enhancement (posting #362). Written 2026-12-16.
-
-> **For the coding session:** save this spec as `docs/spec.md`. Use `superpowers:writing-plans` to turn it into the implementation plan, then `superpowers:executing-plans` or `superpowers:subagent-driven-development` to build it. At each task marked “who: him,” ask him and wait.
+Written 2026-12-16.
 
 ## Goal and definition of done
 
@@ -47,7 +45,7 @@ Build `speechlift`, a mono dialogue separator with a listener-controlled gain on
 
 Pi 5 (Debian 13, aarch64, 8 GB) hosts coding, tests, PTQ, search, Python/C++ deployment and benchmarks. Kaggle CPU prepares the audio. One Kaggle T4 handles training, QAT and Torch evaluation. Use a private Kaggle notebook and private source ZIP input. Mount the prior saved version as input for each stage. Put checkpoints in `/kaggle/working/out` and extract mounted artifacts into writable storage for resume. The Pi needs only the export bundle, validation/test packs, logs and one demo clip. Cap local generated data at 2 GiB. Keep raw archives off the Pi.
 
-## Steps only he can do
+## Steps only the owner can do
 
 1. T2. Log into Kaggle, confirm available quota, upload the source ZIP privately when asked and create the notebook. Use its web UI. The public data reads require no API token. Store any account secret in Kaggle Secrets or the local environment.
 2. T4 and T7. Start the designated saved CPU/GPU sessions and stop any duplicate or stalled run. Attach the exact saved output version when asked. Download requested artifact ZIPs to the Pi and report their paths. Repeat T7 for the QAT and final evaluation stages.
@@ -149,7 +147,7 @@ Create the initial repo, Pi lock, `env/platforms.json`, `notebooks/run.ipynb` an
 - [ ] Freeze and recreate the environment with `--only-binary=:all:`. Commit the lock and setup artifacts.
 - Check. Imports pass. The native target prints `1.26.0`. Keep the shell environment isolated. On failure verify `uname -m`, Python ABI, `ldd` and SDK checksum before changing a pin.
 
-### T2 Account and accelerator (who: him, estimate 0.5 h, runs on Kaggle)
+### T2 Account and accelerator (who: owner, estimate 0.5 h, runs on Kaggle)
 - [ ] Open a private notebook and record the actual quota and available accelerator. Set the environment to Original after the first image is recorded.
 - Check. Report the T4 availability, image URL/digest, `python -VV`, free scratch disk, and remaining GPU quota. Use CPU for the initial notebook.
 
@@ -163,7 +161,7 @@ Create `data.py`, `metrics.py`, `dsp.py`, `tests/test_data_metrics.py`, `docs/da
 - [ ] Build matched language and singing challenge packs from held-out backgrounds in this spec's evaluation protocol. Use the pinned MLS paths `german/test-00000-of-00001.parquet` and `spanish/test-00000-of-00001.parquet`, read `audio.bytes`, `speaker_id`, `id` with PyArrow, and decode bytes with SoundFile. Get English test-other via the same OpenSLR mirror. Get `https://zenodo.org/records/1203819/files/VocalSet11.zip`, MD5 `0c09396242f946e7111ad7d8fc649b81` as shown on the record. Select `excerpts` and require RMS ≥0.003. Check sorted member paths and derive singer from the `maleN` or `femaleN` directory. Freeze manifests before training.
 - Check. Tests pass and all expected splits and groups are populated. Peak output pack size <1.5 GiB, archived data never lands on Pi. Save prep requirements and package hashes. If no bounded ingest meets the stated counts, stop at the manifest and report the exact shortfall.
 
-### T4 Save data prep outputs (who: him, estimate 0.5 h, runs on Kaggle)
+### T4 Save data prep outputs (who: owner, estimate 0.5 h, runs on Kaggle)
 - [ ] Upload the T3 source ZIP privately and run the prep notebook with Internet enabled and accelerator off. Confirm the chosen data mode reported at the end and attach its saved notebook output to the training notebook.
 - Check. Report notebook version, manifest hash, exact counts, pack sizes, and fallback reason if applicable. Retain the output version through evaluation. Keep test and challenge packs unmounted in training/search processes by copying or passing only train/dev paths.
 
@@ -182,7 +180,7 @@ Create `export.py`, extend `models.py`, add tests in `test_models.py`. `MaskNet.
 - [ ] Export `P -m speechlift.export --checkpoints OUT/train --out OUT/export`. Torch uses fixed input/output names above, opset 17, legacy exporter. Export causal FP32 for 12/24/36 and a deterministic untrained width-12 fixture for CI. Save `models.json` with model filenames, width, node-role map (stem, block1–4, head), version and SHA256. Use `onnx.checker.check_model` and compare against a serialized Torch mask/cache trace for 100 hops.
 - Check. A trained graph per completed causal width and one fixture, each named and hashed. Missing widths are omitted from T9 and listed with their budget decision. Fix shape, input ordering or export flags on divergence before using PTQ.
 
-### T7 Save training, QAT and Torch evaluation runs (who: him, estimate 1 h total, runs on Kaggle)
+### T7 Save training, QAT and Torch evaluation runs (who: owner, estimate 1 h total, runs on Kaggle)
 - [ ] Attach the T4 data output and upload the private source ZIP from T6. Start a saved T4 timing run, then saved training/export runs using the limits in Training budget. Report timings first and download `edge-dev.zip` (FP32 graphs, fixture, dev pack, timing, hashes) when training/export completes.
 - [ ] After T9 supplies the calibration report, attach the training outputs and that private report, run the QAT job and return `qat.zip`. After the T9 freeze, start Torch evaluation using the same test/manifest version. Return `torch-eval.zip` and `edge-test.zip` (test and challenge packs plus hashes).
 - Check. Report saved version IDs, steps, selected checkpoints, environment digest and local ZIP paths. Cancel duplicates and preserve the last successful version after each stage.
@@ -216,7 +214,7 @@ Create `evaluate.py` and `results/`. Reuse T7 for the Kaggle command `P -m speec
 - [ ] Render CSV tables and the validation Pareto SVG defined below. Keep per-clip rows and hashes with results. Write `README.md`, `LICENSE` (MIT for code), and data credits. Render input, extracted dialogue and +6 dB excerpts with the same attenuation across all variants if needed for audio playback.
 - Check. Every planned table has measured values or an explicit failed-run reason. Rerunning from the same artifacts recreates the metric rows and SVG. Credits identify any public input, clip and edits.
 
-### T12 Record demo (who: him, estimate 0.5 h, runs on Pi)
+### T12 Record demo (who: owner, estimate 0.5 h, runs on Pi)
 - [ ] Record 30–45 s with the Pi terminal and system audio. Play 4 s of the original, dialogue only, then dialogue +6 dB, at a shared playback gain. Show the CLI command and measured C++ RTF and buffering. Save `demo.mp4` locally and return the path.
 - Check. The clip has audible before/after, readable command and a measured result. If no configuration meets the real-time criteria, use the fastest valid build and report the numbers as measured.
 
